@@ -33,8 +33,12 @@ export const CERTIFICATES: Certificate[] = [
   termMonths: TOTAL_TERM_MONTHS,
 }));
 
-export function calculateRegistrationUsd(amountUsd: number) {
-  return amountUsd * 0.04 * 1.18;
+export function calculateRegistrationUsd(
+  amountUsd: number,
+  registrationRate = 0.04,
+  discountRate = 0,
+) {
+  return amountUsd * registrationRate * 1.18 * (1 - discountRate);
 }
 
 export function calculateTermMonths(groupProgress: number) {
@@ -52,8 +56,16 @@ export function calculateMonthlyFeeUsd(
 export function calculateTotalEntryUsd(
   amountUsd: number,
   monthlyFeeUsd: number,
+  registrationRate = 0.04,
+  registrationDiscountRate = 0,
 ) {
-  return calculateRegistrationUsd(amountUsd) + monthlyFeeUsd;
+  return (
+    calculateRegistrationUsd(
+      amountUsd,
+      registrationRate,
+      registrationDiscountRate,
+    ) + monthlyFeeUsd
+  );
 }
 
 export function convertUsdToPen(amountUsd: number, exchangeRate: number) {

@@ -5,6 +5,7 @@ import {
   Fragment,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
+  type TouchEvent as ReactTouchEvent,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -97,6 +98,61 @@ const ADVISORS = [
   { name: 'Fanny Bravo', phone: '994 295 923' },
   { name: 'Yasser Ortega', phone: '921 409 523' },
 ] as const;
+
+const PRESENTATION_SLIDES = [
+  {
+    id: 'benefits',
+    label: 'Pandero Beneficios',
+    image: {
+      src: '/assets/pandero-beneficios.png',
+      alt: 'Beneficios de Pandero Auto',
+      width: 1086,
+      height: 1448,
+    },
+  },
+  {
+    id: 'certificates',
+    label: 'Certificados',
+    image: {
+      src: '/assets/pandero-certificados.png',
+      alt: 'Planes y certificados de financiamiento Pandero Auto',
+      width: 1122,
+      height: 1402,
+    },
+  },
+  {
+    id: 'raffle',
+    label: 'Sorteo y Remate',
+    image: {
+      src: '/assets/pandero-sorteo-remate.png',
+      alt: 'Procedimiento de sorteo y remate de Pandero Auto',
+      width: 1122,
+      height: 1402,
+    },
+  },
+  { id: 'financing', label: 'Plan de Financiamiento' },
+  { id: 'auction', label: 'Remate y Últimas Cuotas' },
+  {
+    id: 'how-to-join',
+    label: 'Cómo ingresar',
+    image: {
+      src: '/assets/pandero-como-ingresar.jpeg',
+      alt: 'Cómo ingresar a Pandero paso a paso',
+      width: 853,
+      height: 1280,
+    },
+  },
+] as const;
+
+const REGISTRATION_OPTIONS = [
+  { value: 'discount-20', label: 'Descuento 20%', rate: 0.04, discount: 0.2 },
+  { value: '4', label: '4%', rate: 0.04, discount: 0 },
+  { value: '4.5', label: '4,5%', rate: 0.045, discount: 0 },
+  { value: '5', label: '5%', rate: 0.05, discount: 0 },
+  { value: '6', label: '6%', rate: 0.06, discount: 0 },
+] as const;
+
+type RegistrationOptionValue = (typeof REGISTRATION_OPTIONS)[number]['value'];
 
 const clampTimelineValue = (value: number, minimum: number, maximum: number) =>
   Math.min(Math.max(value, minimum), maximum);
@@ -199,6 +255,8 @@ function TimelineSegmentLabel({
 export default function Home() {
   const [certificateId, setCertificateId] = useState(CERTIFICATES[0].id);
   const [administrationRate, setAdministrationRate] = useState(0.21);
+  const [registrationOption, setRegistrationOption] =
+    useState<RegistrationOptionValue>('4');
   const [advisorName, setAdvisorName] = useState('Percy Flores');
   const [advisorPhone, setAdvisorPhone] = useState('963 845 676');
   const [clientName, setClientName] = useState('Julian Robles Paredes');
@@ -217,6 +275,10 @@ export default function Home() {
   const [groupProgress, setGroupProgress] = useState(MIN_SIMULATOR_VALUE);
   const [auctionMonth, setAuctionMonth] = useState(MIN_SIMULATOR_VALUE);
   const [auctionPayments, setAuctionPayments] = useState(12);
+  const [activePresentationSlide, setActivePresentationSlide] = useState(0);
+  const presentationSwipeStartRef = useRef<{ x: number; y: number } | null>(
+    null,
+  );
   const [savedScenarios, setSavedScenarios] = useState<SavedScenario[]>([]);
   const financingSummaryRef = useRef<HTMLElement>(null);
   const auctionSummaryRef = useRef<HTMLDivElement>(null);
@@ -244,27 +306,80 @@ export default function Home() {
     setAdvisorPhone(advisor?.phone ?? '');
   };
 
-  const downloadSummary = async (summary: 'financing' | 'auction') => {
-    const node = summary === 'financing'
-      ? financingSummaryRef.current
-      : auctionSummaryRef.current?.querySelector<HTMLElement>('section');
-    if (!node || downloadingSummary) return;
+  const handlePresentationTouchStart = (
+    event: ReactTouchEvent<HTMLElement>,
+  ) => {
+    const touch = event.touches[0];
+    presentationSwipeStartRef.current = touch
+      ? { x: touch.clientX, y: touch.clientY }
+      : null;
+  };
 
+  const handlePresentationTouchEnd = (
+    event: ReactTouchEvent<HTMLElement>,
+  ) => {
+    const start = presentationSwipeStartRef.current;
+    const touch = event.changedTouches[0];
+    presentationSwipeStartRef.current = null;
+    if (!start || !touch) return;
+
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) < 44 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+
+    setActivePresentationSlide((current) =>
+      Math.min(
+        Math.max(current + (deltaX < 0 ? 1 : -1), 0),
+        PRESENTATION_SLIDES.length - 1,
+      ),
+    );
+  };
+
+  useEffect(() => {
+    document
+      .getElementById(
+        `presentation-tab-${PRESENTATION_SLIDES[activePresentationSlide].id}`,
+      )
+      ?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+        inline: 'center',
+      });
+  }, [activePresentationSlide]);
+
+  const downloadSummary = async (summary: 'financing' | 'auction') => {
+    if (downloadingSummary) return;
+
+    const previousSlide = activePresentationSlide;
+    const downloadSlide = summary === 'financing' ? 3 : 4;
     setDownloadingSummary(summary);
     setDownloadError('');
     try {
+      if (previousSlide !== downloadSlide) {
+        setActivePresentationSlide(downloadSlide);
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => resolve()),
+          ),
+        );
+      }
+
+      const node = summary === 'financing'
+        ? financingSummaryRef.current
+        : auctionSummaryRef.current?.querySelector<HTMLElement>('section');
+      if (!node) throw new Error('No se encontró el resumen');
+
       await document.fonts.ready;
-      const { getFontEmbedCSS, toBlob, toSvg } = await import('html-to-image');
+      const { getFontEmbedCSS, toSvg } = await import('html-to-image');
+      // Keep all font sources: the library's preferred-format filter drops
+      // font-face sources on consecutive exports, causing a fallback font.
       const options = {
-        preferredFontFormat: 'woff2',
         includeQueryParams: true,
       };
       const fontEmbedCSS = await getFontEmbedCSS(node, options);
       const { width, height } = node.getBoundingClientRect();
       const outputWidth = 1200;
       const outputHeight = Math.ceil(height * outputWidth / width);
-      let blob: Blob | null;
-
       if (summary === 'auction') {
         const images = [...node.querySelectorAll('img')];
         await Promise.all(
@@ -281,75 +396,65 @@ export default function Home() {
             requestAnimationFrame(() => resolve()),
           ),
         );
-        blob = await toBlob(node, {
+      }
+
+      const fontAttribute = 'data-summary-export-font-size';
+      const elements = [node, ...node.querySelectorAll<HTMLElement | SVGElement>('*')];
+      const previousAttributes = elements.map((element) =>
+        element.getAttribute(fontAttribute),
+      );
+      let svgUrl: string;
+
+      // Preserve fractional font sizes that html-to-image rounds down.
+      // Both summaries must use the same capture path to retain their typography.
+      try {
+        elements.forEach((element) => {
+          element.setAttribute(fontAttribute, getComputedStyle(element).fontSize);
+        });
+        svgUrl = await toSvg(node, {
           ...options,
           width,
           height,
-          canvasWidth: outputWidth,
-          canvasHeight: outputHeight,
-          pixelRatio: 1,
           backgroundColor: '#ffffff',
           fontEmbedCSS,
-          skipAutoScale: true,
         });
-      } else {
-        const fontAttribute = 'data-summary-export-font-size';
-        const elements = [node, ...node.querySelectorAll<HTMLElement | SVGElement>('*')];
-        const previousAttributes = elements.map((element) =>
-          element.getAttribute(fontAttribute),
-        );
-        let svgUrl: string;
-
-        // Preserve fractional font sizes that the image renderer rounds down.
-        try {
-          elements.forEach((element) => {
-            element.setAttribute(fontAttribute, getComputedStyle(element).fontSize);
-          });
-          svgUrl = await toSvg(node, {
-            ...options,
-            width,
-            height,
-            backgroundColor: '#ffffff',
-            fontEmbedCSS,
-          });
-        } finally {
-          elements.forEach((element, index) => {
-            const previous = previousAttributes[index];
-            if (previous === null) element.removeAttribute(fontAttribute);
-            else element.setAttribute(fontAttribute, previous);
-          });
-        }
-
-        const svg = new DOMParser().parseFromString(
-          decodeURIComponent(svgUrl.slice(svgUrl.indexOf(',') + 1)),
-          'image/svg+xml',
-        );
-        svg.querySelectorAll<HTMLElement | SVGElement>(`[${fontAttribute}]`).forEach(
-          (element) => {
-            element.style.fontSize = element.getAttribute(fontAttribute)!;
-            element.removeAttribute(fontAttribute);
-          },
-        );
-        // Keep the header's final margin outside its natural height, as on the page.
-        const header = svg.querySelector<HTMLElement>('header');
-        if (header) header.style.height = 'auto';
-        const image = new window.Image();
-        image.decoding = 'async';
-        image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg.documentElement))}`;
-        await image.decode();
-        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-        const canvas = document.createElement('canvas');
-        canvas.width = outputWidth;
-        canvas.height = outputHeight;
-        const context = canvas.getContext('2d');
-        if (!context) throw new Error('No se pudo crear la imagen');
-        context.fillStyle = '#ffffff';
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        blob = await new Promise<Blob | null>((resolve) =>
-          canvas.toBlob(resolve, 'image/png'),
-        );
+      } finally {
+        elements.forEach((element, index) => {
+          const previous = previousAttributes[index];
+          if (previous === null) element.removeAttribute(fontAttribute);
+          else element.setAttribute(fontAttribute, previous);
+        });
       }
+
+      const svg = new DOMParser().parseFromString(
+        decodeURIComponent(svgUrl.slice(svgUrl.indexOf(',') + 1)),
+        'image/svg+xml',
+      );
+      svg.querySelectorAll<HTMLElement | SVGElement>(`[${fontAttribute}]`).forEach(
+        (element) => {
+          element.style.fontSize = element.getAttribute(fontAttribute)!;
+          element.removeAttribute(fontAttribute);
+        },
+      );
+      // Keep the header's final margin outside its natural height, as on the page.
+      const header = svg.querySelector<HTMLElement>('header');
+      if (header) header.style.height = 'auto';
+      const image = new window.Image();
+      image.decoding = 'async';
+      image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg.documentElement))}`;
+      await image.decode();
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      const canvas = document.createElement('canvas');
+      canvas.width = outputWidth;
+      canvas.height = outputHeight;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('No se pudo crear la imagen');
+      context.fillStyle = '#ffffff';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, 'image/png'),
+      );
       if (!blob) throw new Error('No se generó la imagen');
 
       const url = URL.createObjectURL(blob);
@@ -366,6 +471,9 @@ export default function Home() {
       console.error('No se pudo descargar el resumen:', error);
       setDownloadError('No se pudo descargar la imagen. Inténtalo nuevamente.');
     } finally {
+      if (previousSlide !== downloadSlide) {
+        setActivePresentationSlide(previousSlide);
+      }
       setDownloadingSummary(null);
     }
   };
@@ -407,8 +515,14 @@ export default function Home() {
   const selectedCertificate =
     CERTIFICATES.find((certificate) => certificate.id === certificateId) ??
     CERTIFICATES[0];
+  const selectedRegistrationOption =
+    REGISTRATION_OPTIONS.find(
+      (option) => option.value === registrationOption,
+    ) ?? REGISTRATION_OPTIONS[1];
   const registrationFee = calculateRegistrationUsd(
     selectedCertificate.amountUsd,
+    selectedRegistrationOption.rate,
+    selectedRegistrationOption.discount,
   );
   const termMonths = calculateTermMonths(groupProgress);
   const monthlyPayment = calculateMonthlyFeeUsd(
@@ -419,6 +533,8 @@ export default function Home() {
   const totalEntry = calculateTotalEntryUsd(
     selectedCertificate.amountUsd,
     monthlyPayment,
+    selectedRegistrationOption.rate,
+    selectedRegistrationOption.discount,
   );
   const {
     avanceGrupo: groupAdvance,
@@ -748,7 +864,7 @@ export default function Home() {
         </header>
 
         <div className="grid gap-0 bg-transparent lg:grid-cols-12">
-          <div className="grid gap-3 bg-transparent lg:col-span-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.6fr)_minmax(0,1fr)] lg:items-start lg:gap-4">
+          <div className="grid gap-3 bg-transparent lg:col-span-12 lg:grid-cols-2 lg:items-start lg:gap-4">
             <div className="grid gap-3 lg:contents">
               <section
                 className="min-w-0 overflow-hidden rounded-2xl border border-sky-200/80 bg-white shadow-[0_8px_22px_rgb(15_73_122/12%)] lg:col-start-1 lg:row-start-1"
@@ -819,6 +935,32 @@ export default function Home() {
                         ))}
                       </select>
                     </div>
+                  </div>
+
+                  <div className="mt-2 flex items-center justify-between gap-3 border-t border-sky-200 pt-2">
+                    <Label
+                      htmlFor="registrationOption"
+                      className="text-xs font-bold text-slate-900"
+                    >
+                      Inscripción
+                    </Label>
+                    <select
+                      id="registrationOption"
+                      name="registrationOption"
+                      value={registrationOption}
+                      onChange={(event) =>
+                        setRegistrationOption(
+                          event.target.value as RegistrationOptionValue,
+                        )
+                      }
+                      className="h-8 min-w-[9.5rem] rounded-lg border border-slate-300 bg-white px-2 text-sm font-bold text-slate-950 outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15"
+                    >
+                      {REGISTRATION_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>
+                          {option.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
                   <fieldset className="mt-2 border-t border-sky-200 pt-1.5">
@@ -902,7 +1044,7 @@ export default function Home() {
                 </div>
               </section>
 
-              <div className="grid min-w-0 gap-2 lg:col-start-3 lg:row-start-1 lg:flex lg:h-full lg:flex-col">
+              <div className="grid min-w-0 gap-2 lg:col-start-2 lg:row-start-1 lg:flex lg:h-full lg:flex-col">
               <section
                 className="min-w-0 rounded-2xl border border-sky-200/90 bg-white p-3 shadow-[0_8px_22px_rgb(15_73_122/10%)]"
                 aria-labelledby="proposalDataTitle"
@@ -1015,9 +1157,98 @@ export default function Home() {
               )}
               </div>
 
+              <nav
+                aria-label="Vistas del simulador"
+                className="min-w-0 rounded-2xl border border-sky-200/90 bg-white p-1.5 shadow-[0_8px_22px_rgb(15_73_122/8%)] lg:col-span-2"
+              >
+                <div
+                  role="tablist"
+                  aria-label="Seleccionar contenido"
+                  className="flex gap-1.5 overflow-x-auto overscroll-x-contain p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
+                  {PRESENTATION_SLIDES.map((slide, index) => {
+                    const isActive = activePresentationSlide === index;
+
+                    return (
+                      <button
+                        key={slide.id}
+                        id={`presentation-tab-${slide.id}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-controls={`presentation-panel-${slide.id}`}
+                        tabIndex={isActive ? 0 : -1}
+                        onClick={() => setActivePresentationSlide(index)}
+                        onKeyDown={(event) => {
+                          if (
+                            event.key !== 'ArrowLeft' &&
+                            event.key !== 'ArrowRight'
+                          ) {
+                            return;
+                          }
+
+                          event.preventDefault();
+                          const direction = event.key === 'ArrowRight' ? 1 : -1;
+                          const nextIndex =
+                            (index + direction + PRESENTATION_SLIDES.length) %
+                            PRESENTATION_SLIDES.length;
+                          setActivePresentationSlide(nextIndex);
+                          requestAnimationFrame(() =>
+                            document
+                              .getElementById(
+                                `presentation-tab-${PRESENTATION_SLIDES[nextIndex].id}`,
+                              )
+                              ?.focus(),
+                          );
+                        }}
+                        className={`min-h-9 min-w-[8.4rem] flex-1 rounded-xl px-3 py-2 text-xs font-bold leading-tight transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:min-w-0 ${
+                          isActive
+                            ? 'bg-gradient-to-r from-sky-500 to-blue-700 text-white shadow-sm'
+                            : 'bg-sky-50 text-slate-700 hover:bg-sky-100'
+                        }`}
+                      >
+                        {slide.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </nav>
+
+              {(() => {
+                const slide = PRESENTATION_SLIDES[activePresentationSlide];
+                if (!('image' in slide)) return null;
+                const imageSlide = slide.image;
+
+                return (
+                  <figure
+                    id={`presentation-panel-${slide.id}`}
+                    role="tabpanel"
+                    aria-labelledby={`presentation-tab-${slide.id}`}
+                    onTouchStart={handlePresentationTouchStart}
+                    onTouchEnd={handlePresentationTouchEnd}
+                    className="mx-auto w-full max-w-[46rem] touch-pan-y overflow-hidden rounded-2xl border border-sky-200/80 bg-white shadow-[0_10px_28px_rgb(15_73_122/12%)] lg:col-span-2"
+                  >
+                    <Image
+                      src={imageSlide.src}
+                      alt={imageSlide.alt}
+                      width={imageSlide.width}
+                      height={imageSlide.height}
+                      priority={activePresentationSlide === 0}
+                      sizes="(min-width: 1024px) 736px, calc(100vw - 24px)"
+                      className="h-auto w-full object-contain"
+                    />
+                  </figure>
+                );
+              })()}
+
               <section
                 ref={financingSummaryRef}
-                className="min-w-0 overflow-hidden border border-sky-200/80 bg-white shadow-[0_8px_22px_rgb(15_73_122/12%)] lg:col-start-1 lg:row-start-2"
+                id="presentation-panel-financing"
+                role="tabpanel"
+                aria-hidden={activePresentationSlide !== 3}
+                onTouchStart={handlePresentationTouchStart}
+                onTouchEnd={handlePresentationTouchEnd}
+                className={`${activePresentationSlide === 3 ? '' : 'hidden'} mx-auto w-full max-w-[46rem] min-w-0 touch-pan-y overflow-hidden border border-sky-200/80 bg-white shadow-[0_8px_22px_rgb(15_73_122/12%)] lg:col-span-2`}
                 aria-labelledby="certificateSummaryTitle"
                 style={{
                   containerType: 'inline-size',
@@ -1108,8 +1339,19 @@ export default function Home() {
                       <span className="whitespace-nowrap">
                         {formatUsd(registrationFee)}
                       </span>
-                      <span className="mt-[1cqw] whitespace-nowrap text-[3.5cqw] font-medium leading-none text-slate-500">
-                        (4% + IGV)
+                      <span className="mt-[1cqw] inline-flex items-center gap-[1.2cqw] whitespace-nowrap text-[3.5cqw] font-medium leading-none text-slate-500">
+                        {selectedRegistrationOption.discount > 0 ? (
+                          <>
+                            <span className="line-through decoration-[0.18em]">
+                              (4% + IGV)
+                            </span>
+                            <strong className="font-extrabold text-rose-600">
+                              −20%
+                            </strong>
+                          </>
+                        ) : (
+                          `(${selectedRegistrationOption.label} + IGV)`
+                        )}
                       </span>
                     </dd>
                   </div>
@@ -1184,7 +1426,7 @@ export default function Home() {
               </section>
 
               <div
-                className="grid grid-cols-2 items-stretch gap-3 px-3 py-2 lg:col-start-1 lg:row-start-3 lg:py-3"
+                className="hidden"
                 aria-label="Ilustraciones de aporte y sorteo"
               >
                 <div className="relative aspect-square w-full overflow-hidden rounded-2xl border-2 border-sky-200/90 bg-gradient-to-br from-white to-sky-50/80 shadow-[0_5px_14px_rgb(14_165_233/14%)] ring-1 ring-white">
@@ -1216,7 +1458,7 @@ export default function Home() {
               </div>
             </div>
 
-            <figure className="hidden min-w-0 lg:col-start-2 lg:row-start-2 lg:block">
+            <figure className="hidden">
               <Image
                 src="/assets/pandero-sorteo-vertical.png"
                 alt="Qué es Pandero y los beneficios del sorteo mensual"
@@ -1228,7 +1470,16 @@ export default function Home() {
             </figure>
 
             <div className="flex flex-col gap-3 bg-transparent lg:contents">
-              <div ref={auctionSummaryRef} className="min-w-0 lg:col-start-3 lg:row-start-2">
+              <div
+                ref={auctionSummaryRef}
+                id="presentation-panel-auction"
+                role="tabpanel"
+                aria-labelledby="presentation-tab-auction"
+                aria-hidden={activePresentationSlide !== 4}
+                onTouchStart={handlePresentationTouchStart}
+                onTouchEnd={handlePresentationTouchEnd}
+                className={`${activePresentationSlide === 4 ? '' : 'hidden'} mx-auto w-full max-w-[46rem] min-w-0 touch-pan-y lg:col-span-2`}
+              >
                   <AuctionSimulationSection
                     advisorName={advisorName}
                     advisorPhone={advisorPhone}
@@ -1251,7 +1502,7 @@ export default function Home() {
               </div>
 
               <section
-                className="relative order-3 overflow-hidden rounded-3xl border border-cyan-200/80 bg-[radial-gradient(circle_at_50%_22%,rgba(56,189,248,0.5),transparent_34%),linear-gradient(180deg,#0f3ca8_0%,#075fd4_48%,#e0f2fe_100%)] px-3.5 pb-3.5 pt-0 shadow-[0_12px_28px_rgba(15,63,150,0.28)] ring-1 ring-white/40 min-[420px]:px-4 min-[420px]:pb-4 lg:col-start-3 lg:row-start-3"
+                className="relative order-3 overflow-hidden rounded-3xl border border-cyan-200/80 bg-[radial-gradient(circle_at_50%_22%,rgba(56,189,248,0.5),transparent_34%),linear-gradient(180deg,#0f3ca8_0%,#075fd4_48%,#e0f2fe_100%)] px-3.5 pb-3.5 pt-0 shadow-[0_12px_28px_rgba(15,63,150,0.28)] ring-1 ring-white/40 min-[420px]:px-4 min-[420px]:pb-4 lg:col-span-2"
                 aria-label="Plan de cuotas"
               >
                 <figure
