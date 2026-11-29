@@ -254,7 +254,7 @@ function TimelineSegmentLabel({
 
 export default function Home() {
   const [certificateId, setCertificateId] = useState(CERTIFICATES[0].id);
-  const [administrationRate, setAdministrationRate] = useState(0.21);
+  const [administrationRate, setAdministrationRate] = useState(0.18);
   const [registrationOption, setRegistrationOption] =
     useState<RegistrationOptionValue>('4');
   const [advisorName, setAdvisorName] = useState('Percy Flores');
