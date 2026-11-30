@@ -564,13 +564,14 @@ export default function Home() {
     selectedRegistrationOption.rate,
     selectedRegistrationOption.discount,
   );
-  const termMonths =
+  const monthlyPaymentTermMonths =
     selectedProgram === 'c4'
       ? TOTAL_TERM_MONTHS
       : calculateTermMonths(groupProgress);
+  const financingSummaryTermMonths = calculateTermMonths(groupProgress);
   const monthlyPayment = calculateMonthlyFeeUsd(
     selectedCertificate.amountUsd,
-    termMonths,
+    monthlyPaymentTermMonths,
     selectedProgram === 'c4' ? 0.25 : administrationRate,
   );
   const totalEntry =
@@ -671,7 +672,7 @@ export default function Home() {
     auctionMonth,
     advancedPayments,
     monthlyPayment,
-    termMonths,
+    monthlyPaymentTermMonths,
   );
   const toPen = (value: number) => convertUsdToPen(value, exchangeRate);
 
@@ -1555,7 +1556,7 @@ export default function Home() {
                       </dt>
                     </div>
                     <dd className="-translate-x-[1cqw] whitespace-nowrap text-[5.5cqw] font-extrabold leading-none tracking-tight text-slate-950 tabular-nums">
-                      {termMonths} meses
+                      {financingSummaryTermMonths} meses
                     </dd>
                   </div>
 
