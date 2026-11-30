@@ -48,6 +48,7 @@ import {
   GROUP_PROGRESS_OPTIONS,
   MIN_SIMULATOR_VALUE,
   normalizeGroupProgress,
+  PANDERO_YA_C4_CERTIFICATES,
   SCENARIO_NAMES,
   TOTAL_TERM_MONTHS,
 } from '@/lib/simulator';
@@ -87,8 +88,10 @@ type TimelineDragSnapshot = {
   auctionPayments: number;
 };
 
-const TIMELINE_AUCTION_MONTH_MAX = 18;
+const TIMELINE_AUCTION_MONTH_MAX = 23;
 const TIMELINE_AUCTION_PAYMENTS_MAX = 35;
+const C4_AUCTION_TOTAL = 24;
+const C4_REMAINING_PAYMENTS = TOTAL_TERM_MONTHS - C4_AUCTION_TOTAL;
 const ADVISORS = [
   { name: 'Percy Flores', phone: '963 845 676' },
   { name: 'Miriam Valer', phone: '907 715 021' },
@@ -154,8 +157,29 @@ const REGISTRATION_OPTIONS = [
 
 type RegistrationOptionValue = (typeof REGISTRATION_OPTIONS)[number]['value'];
 
+const PROGRAMS = [
+  {
+    id: 'c9',
+    name: 'Seminuevo C9',
+  },
+  {
+    id: 'c4',
+    name: 'Pandero Ya C4',
+  },
+] as const;
+
+type ProgramId = (typeof PROGRAMS)[number]['id'];
+
+const PROGRAM_CERTIFICATES = {
+  c9: CERTIFICATES,
+  c4: PANDERO_YA_C4_CERTIFICATES,
+} as const;
+
 const clampTimelineValue = (value: number, minimum: number, maximum: number) =>
   Math.min(Math.max(value, minimum), maximum);
+
+const getC4AuctionTarget = (progress: number) =>
+  C4_AUCTION_TOTAL - progress + MIN_SIMULATOR_VALUE;
 
 function TimelineSegmentLabel({
   label,
@@ -253,6 +277,7 @@ function TimelineSegmentLabel({
 }
 
 export default function Home() {
+  const [selectedProgram, setSelectedProgram] = useState<ProgramId>('c9');
   const [certificateId, setCertificateId] = useState(CERTIFICATES[0].id);
   const [administrationRate, setAdministrationRate] = useState(0.18);
   const [registrationOption, setRegistrationOption] =
@@ -299,6 +324,20 @@ export default function Home() {
     remaining: 'hidden',
     advanced: 'hidden',
   });
+  const c4AuctionTarget = getC4AuctionTarget(groupProgress);
+
+  useEffect(() => {
+    if (selectedProgram !== 'c4') return;
+
+    const target = getC4AuctionTarget(groupProgress);
+    const nextAuctionMonth = clampTimelineValue(
+      auctionMonth,
+      MIN_SIMULATOR_VALUE,
+      Math.min(TIMELINE_AUCTION_MONTH_MAX, target - MIN_SIMULATOR_VALUE),
+    );
+    setAuctionMonth(nextAuctionMonth);
+    setAuctionPayments(target - nextAuctionMonth);
+  }, [selectedProgram]);
 
   const updateAdvisor = (name: string) => {
     const advisor = ADVISORS.find((item) => item.name === name);
@@ -513,8 +552,9 @@ export default function Home() {
       desktopQuery.removeEventListener('change', updateDesktopTimeline);
   }, []);
   const selectedCertificate =
-    CERTIFICATES.find((certificate) => certificate.id === certificateId) ??
-    CERTIFICATES[0];
+    PROGRAM_CERTIFICATES[selectedProgram].find(
+      (certificate) => certificate.id === certificateId,
+    ) ?? PROGRAM_CERTIFICATES[selectedProgram][0];
   const selectedRegistrationOption =
     REGISTRATION_OPTIONS.find(
       (option) => option.value === registrationOption,
@@ -524,24 +564,36 @@ export default function Home() {
     selectedRegistrationOption.rate,
     selectedRegistrationOption.discount,
   );
-  const termMonths = calculateTermMonths(groupProgress);
+  const termMonths =
+    selectedProgram === 'c4'
+      ? TOTAL_TERM_MONTHS
+      : calculateTermMonths(groupProgress);
   const monthlyPayment = calculateMonthlyFeeUsd(
     selectedCertificate.amountUsd,
     termMonths,
-    administrationRate,
+    selectedProgram === 'c4' ? 0.25 : administrationRate,
   );
-  const totalEntry = calculateTotalEntryUsd(
-    selectedCertificate.amountUsd,
-    monthlyPayment,
-    selectedRegistrationOption.rate,
-    selectedRegistrationOption.discount,
+  const totalEntry =
+    selectedProgram === 'c4'
+      ? registrationFee + groupProgress * monthlyPayment
+      : calculateTotalEntryUsd(
+          selectedCertificate.amountUsd,
+          monthlyPayment,
+          selectedRegistrationOption.rate,
+          selectedRegistrationOption.discount,
+        );
+  const calculatedPlan = calculatePlan(
+    auctionMonth,
+    auctionPayments,
+    groupProgress,
   );
-  const {
-    avanceGrupo: groupAdvance,
-    cuotasPagadas: paidPayments,
-    cuotasAdelantadas: advancedPayments,
-    cuotasRestantes: remainingPayments,
-  } = calculatePlan(auctionMonth, auctionPayments, groupProgress);
+  const groupAdvance = calculatedPlan.avanceGrupo;
+  const paidPayments = calculatedPlan.cuotasPagadas;
+  const advancedPayments = calculatedPlan.cuotasAdelantadas;
+  const remainingPayments =
+    selectedProgram === 'c4'
+      ? C4_REMAINING_PAYMENTS
+      : calculatedPlan.cuotasRestantes;
   const planTimelineMonths =
     groupAdvance + paidPayments + remainingPayments + advancedPayments;
   const startMarkerPercent = (groupAdvance / planTimelineMonths) * 100;
@@ -624,18 +676,55 @@ export default function Home() {
   const toPen = (value: number) => convertUsdToPen(value, exchangeRate);
 
   const updateAuctionMonth = (month: number) => {
+    if (selectedProgram === 'c4') {
+      const nextMonth = clampTimelineValue(
+        month,
+        MIN_SIMULATOR_VALUE,
+        Math.min(
+          TIMELINE_AUCTION_MONTH_MAX,
+          c4AuctionTarget - MIN_SIMULATOR_VALUE,
+        ),
+      );
+      setAuctionMonth(nextMonth);
+      setAuctionPayments(c4AuctionTarget - nextMonth);
+      return;
+    }
+
     const adjustedPlan = calculatePlan(month, auctionPayments, groupProgress);
     setAuctionMonth(adjustedPlan.cuotasPagadas);
     setAuctionPayments(adjustedPlan.cuotasAdelantadas);
   };
 
   const updateAuctionPayments = (payments: number) => {
+    if (selectedProgram === 'c4') {
+      const nextPayments = clampTimelineValue(
+        payments,
+        Math.max(
+          MIN_SIMULATOR_VALUE,
+          c4AuctionTarget - TIMELINE_AUCTION_MONTH_MAX,
+        ),
+        c4AuctionTarget - MIN_SIMULATOR_VALUE,
+      );
+      setAuctionPayments(nextPayments);
+      setAuctionMonth(c4AuctionTarget - nextPayments);
+      return;
+    }
+
     const adjustedPlan = calculatePlan(auctionMonth, payments, groupProgress);
     setAuctionPayments(adjustedPlan.cuotasAdelantadas);
   };
 
   const updateGroupProgress = (progress: number) => {
     const normalizedProgress = normalizeGroupProgress(progress);
+
+    if (selectedProgram === 'c4') {
+      const target = getC4AuctionTarget(normalizedProgress);
+      setGroupProgress(normalizedProgress);
+      setAuctionMonth(MIN_SIMULATOR_VALUE);
+      setAuctionPayments(target - MIN_SIMULATOR_VALUE);
+      return;
+    }
+
     const adjustedPlan = calculatePlan(
       auctionMonth,
       auctionPayments,
@@ -651,6 +740,17 @@ export default function Home() {
     initialAuctionMonth: number,
     offset: number,
   ) => {
+    if (selectedProgram === 'c4') {
+      const nextGroupProgress = normalizeGroupProgress(
+        initialGroupProgress + offset,
+      );
+      const target = getC4AuctionTarget(nextGroupProgress);
+      setGroupProgress(nextGroupProgress);
+      setAuctionMonth(MIN_SIMULATOR_VALUE);
+      setAuctionPayments(target - MIN_SIMULATOR_VALUE);
+      return;
+    }
+
     const fixedAuctionPosition =
       initialGroupProgress + initialAuctionMonth - MIN_SIMULATOR_VALUE;
     const minimumGroupAdvance = Math.max(
@@ -698,6 +798,8 @@ export default function Home() {
     initialAuctionPayments: number,
     offset: number,
   ) => {
+    if (selectedProgram === 'c4') return;
+
     const maximumPayments = Math.min(
       TIMELINE_AUCTION_PAYMENTS_MAX,
       TOTAL_TERM_MONTHS -
@@ -863,6 +965,74 @@ export default function Home() {
           </div>
         </header>
 
+        <section
+          className="mb-3 rounded-2xl border border-sky-200/90 bg-white p-2.5 shadow-[0_8px_22px_rgb(15_73_122/10%)]"
+          aria-labelledby="programSelectorTitle"
+        >
+          <div className="mb-2 flex items-center justify-between gap-3 px-0.5">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-primary">
+                Programa
+              </p>
+              <h2
+                id="programSelectorTitle"
+                className="text-base font-extrabold tracking-tight text-slate-950"
+              >
+                Selecciona el simulador
+              </h2>
+            </div>
+            <span className="rounded-full bg-sky-50 px-2.5 py-1 text-xs font-extrabold text-primary">
+              {selectedProgram.toUpperCase()}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {PROGRAMS.map((program) => {
+              const isSelected = selectedProgram === program.id;
+
+              return (
+                <button
+                  key={program.id}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => {
+                    setSelectedProgram(program.id);
+                    setCertificateId((currentCertificateId) =>
+                      PROGRAM_CERTIFICATES[program.id].some(
+                        (certificate) =>
+                          certificate.id === currentCertificateId,
+                      )
+                        ? currentCertificateId
+                        : PROGRAM_CERTIFICATES[program.id][0].id,
+                    );
+                    if (program.id === 'c4') {
+                      const target = getC4AuctionTarget(groupProgress);
+                      const nextAuctionMonth = clampTimelineValue(
+                        auctionMonth,
+                        MIN_SIMULATOR_VALUE,
+                        Math.min(
+                          TIMELINE_AUCTION_MONTH_MAX,
+                          target - MIN_SIMULATOR_VALUE,
+                        ),
+                      );
+                      setAuctionMonth(nextAuctionMonth);
+                      setAuctionPayments(target - nextAuctionMonth);
+                    }
+                  }}
+                  className={`min-w-0 rounded-xl border px-2.5 py-2 text-left transition sm:px-3 ${
+                    isSelected
+                      ? 'border-primary bg-gradient-to-r from-sky-500 to-blue-700 text-white shadow-sm'
+                      : 'border-sky-200 bg-sky-50 text-slate-800 hover:bg-sky-100'
+                  }`}
+                >
+                  <span className="block truncate text-center text-sm font-extrabold">
+                    {program.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
         <div className="grid gap-0 bg-transparent lg:grid-cols-12">
           <div className="grid gap-3 bg-transparent lg:col-span-12 lg:grid-cols-2 lg:items-start lg:gap-4">
             <div className="grid gap-3 lg:contents">
@@ -905,7 +1075,7 @@ export default function Home() {
                           setCertificateId(event.target.value)
                         }
                       >
-                        {CERTIFICATES.map((certificate) => (
+                        {PROGRAM_CERTIFICATES[selectedProgram].map((certificate) => (
                           <option key={certificate.id} value={certificate.id}>
                             {formatUsd(certificate.amountUsd)}
                           </option>
@@ -963,32 +1133,34 @@ export default function Home() {
                     </select>
                   </div>
 
-                  <fieldset className="mt-2 border-t border-sky-200 pt-1.5">
-                    <legend className="mb-1 text-xs font-bold text-slate-900">
-                      ADM.
-                    </legend>
-                    <div className="grid grid-cols-2 gap-2">
-                      {[0.18, 0.21].map((rate) => {
-                        const isSelected = administrationRate === rate;
+                  {selectedProgram === 'c9' && (
+                    <fieldset className="mt-2 border-t border-sky-200 pt-1.5">
+                      <legend className="mb-1 text-xs font-bold text-slate-900">
+                        ADM.
+                      </legend>
+                      <div className="grid grid-cols-2 gap-2">
+                        {[0.18, 0.21].map((rate) => {
+                          const isSelected = administrationRate === rate;
 
-                        return (
-                          <button
-                            key={rate}
-                            type="button"
-                            aria-pressed={isSelected}
-                            onClick={() => setAdministrationRate(rate)}
-                            className={`h-8 rounded-lg border text-sm font-extrabold transition ${
-                              isSelected
-                                ? 'border-primary bg-primary text-white shadow-sm'
-                                : 'border-sky-200 bg-sky-50 text-primary hover:bg-sky-100'
-                            }`}
-                          >
-                            {Math.round(rate * 100)}%
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </fieldset>
+                          return (
+                            <button
+                              key={rate}
+                              type="button"
+                              aria-pressed={isSelected}
+                              onClick={() => setAdministrationRate(rate)}
+                              className={`h-8 rounded-lg border text-sm font-extrabold transition ${
+                                isSelected
+                                  ? 'border-primary bg-primary text-white shadow-sm'
+                                  : 'border-sky-200 bg-sky-50 text-primary hover:bg-sky-100'
+                              }`}
+                            >
+                              {Math.round(rate * 100)}%
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </fieldset>
+                  )}
 
                   <div className="mt-2 flex items-center justify-between gap-2 border-t border-sky-200 pt-2">
                     <Label
@@ -1409,7 +1581,9 @@ export default function Home() {
                           Inicia tu plan con
                         </span>
                         <span className="mt-[1cqw] block whitespace-nowrap text-[3.3cqw] font-medium leading-tight text-white/95">
-                          Inscripción + primera cuota
+                          {selectedProgram === 'c4' && groupProgress > 1
+                            ? `Inscripción + ${String(groupProgress).padStart(2, '0')} cuotas`
+                            : 'Inscripción + primera cuota'}
                         </span>
                       </dt>
                       <dd className="flex self-stretch flex-col justify-center border-l border-white/70 pl-[4cqw] text-right font-bold tracking-tight tabular-nums">
@@ -1491,13 +1665,25 @@ export default function Home() {
                     auctionAmountUsd={formatUsd(auctionAmount)}
                     auctionAmountPen={formatPen(toPen(auctionAmount))}
                     paidPayments={paidPayments}
-                    remainingPayments={remainingPayments}
-                    optionARemainingPayments={proratedRemainingPayments}
+                    remainingPayments={
+                      selectedProgram === 'c4'
+                        ? C4_REMAINING_PAYMENTS
+                        : remainingPayments
+                    }
+                    optionARemainingPayments={
+                      selectedProgram === 'c4'
+                        ? C4_REMAINING_PAYMENTS
+                        : proratedRemainingPayments
+                    }
                     optionAPaymentUsd={formatUsd(monthlyPayment)}
                     optionAPaymentPen={formatPen(toPen(monthlyPayment))}
                     optionBRemainingPayments={prorationRemainingPayments}
                     optionBPaymentUsd={formatUsd(proratedPayment)}
                     optionBPaymentPen={formatPen(toPen(proratedPayment))}
+                    fixedAuctionTotal={
+                      selectedProgram === 'c4' ? c4AuctionTarget : undefined
+                    }
+                    showProrationOption={selectedProgram !== 'c4'}
                   />
               </div>
 
@@ -1564,20 +1750,22 @@ export default function Home() {
                     <span className="absolute inset-1 rounded-full border-2 border-white bg-orange-500 shadow-[0_0_10px_rgba(249,115,22,0.95)]" />
                   </button>
 
-                  <button
-                    type="button"
-                    className="absolute top-[178px] z-30 size-7 touch-none select-none border-0 bg-transparent p-0 cursor-ew-resize lg:top-[208px] lg:size-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                    style={{ left: endFlagLeft }}
-                    onPointerDown={(event) => startTimelineDrag('end', event)}
-                    onPointerMove={moveTimelineDrag}
-                    onPointerUp={stopTimelineDrag}
-                    onPointerCancel={stopTimelineDrag}
-                    onKeyDown={(event) => handleTimelineKeyDown('end', event)}
-                    aria-label={`Mover únicamente la llegada. ${auctionPayments} cuotas adelantadas. Usa las flechas izquierda y derecha para ajustar.`}
-                    title="Llegada del plan"
-                  >
-                    <span className="absolute inset-1 rounded-full border-2 border-white bg-blue-600 shadow-[0_0_10px_rgba(37,99,235,0.95)]" />
-                  </button>
+                  {selectedProgram !== 'c4' && (
+                    <button
+                      type="button"
+                      className="absolute top-[178px] z-30 size-7 touch-none select-none border-0 bg-transparent p-0 cursor-ew-resize lg:top-[208px] lg:size-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      style={{ left: endFlagLeft }}
+                      onPointerDown={(event) => startTimelineDrag('end', event)}
+                      onPointerMove={moveTimelineDrag}
+                      onPointerUp={stopTimelineDrag}
+                      onPointerCancel={stopTimelineDrag}
+                      onKeyDown={(event) => handleTimelineKeyDown('end', event)}
+                      aria-label={`Mover únicamente la llegada. ${auctionPayments} cuotas adelantadas. Usa las flechas izquierda y derecha para ajustar.`}
+                      title="Llegada del plan"
+                    >
+                      <span className="absolute inset-1 rounded-full border-2 border-white bg-blue-600 shadow-[0_0_10px_rgba(37,99,235,0.95)]" />
+                    </button>
+                  )}
 
                   <div ref={planBarRef} className="relative">
                     <div className="flex h-[60px] w-full overflow-hidden rounded-xl border-2 border-cyan-200 bg-muted shadow-[0_0_10px_rgba(34,211,238,0.75),0_0_24px_rgba(37,99,235,0.55)] lg:h-[66px]">
