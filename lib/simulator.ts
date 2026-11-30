@@ -1,7 +1,7 @@
 export const TOTAL_TERM_MONTHS = 60;
 export const MIN_SIMULATOR_VALUE = 1;
 export const MAX_GROUP_PROGRESS = 20;
-export const MAX_AUCTION_MONTH = 20;
+export const MAX_AUCTION_MONTH = 23;
 export const MAX_AUCTION_PAYMENTS = TOTAL_TERM_MONTHS - MIN_SIMULATOR_VALUE;
 export const DEFAULT_EXCHANGE_RATE = 3.45;
 export const QUICK_AUCTION_MONTHS = [1, 3, 6, 9, 12] as const;
@@ -29,6 +29,20 @@ export const CERTIFICATES: Certificate[] = [
   90543.36, 92130.14, 94053.52, 96409.67, 99198.59, 103478.12,
 ].map((amountUsd) => ({
   id: `cert-${amountUsd.toFixed(2).replace('.', '')}`,
+  amountUsd,
+  termMonths: TOTAL_TERM_MONTHS,
+}));
+
+export const PANDERO_YA_C4_CERTIFICATES: Certificate[] = [
+  12000, 13853.28, 15706.56, 17559.84, 19413.12, 21266.4, 23119.69, 24000,
+  25853.28, 27706.56, 29559.84, 31413.12, 33266.4, 35119.68, 36000,
+  36972.96, 37853.28, 38826.24, 39706.56, 40679.52, 41559.84, 42532.8,
+  43413.12, 44386.09, 45266.4, 46239.38, 47119.69, 48000, 48972.96,
+  50826.24, 51706.56, 52679.52, 54532.8, 55413.12, 56386.08, 58239.38,
+  60000, 61853.28, 63706.56, 65559.84, 66532.8, 67505.78, 69359.07,
+  70239.38, 71119.69, 72000,
+].map((amountUsd) => ({
+  id: `c4-cert-${amountUsd.toFixed(2).replace('.', '')}`,
   amountUsd,
   termMonths: TOTAL_TERM_MONTHS,
 }));

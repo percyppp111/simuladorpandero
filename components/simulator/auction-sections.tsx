@@ -14,7 +14,7 @@ import {
 import { MIN_SIMULATOR_VALUE } from '@/lib/simulator';
 
 const AUCTION_MONTH_OPTIONS = Array.from(
-  { length: 18 },
+  { length: 23 },
   (_, index) => index + MIN_SIMULATOR_VALUE,
 );
 const AUCTION_PAYMENT_OPTIONS = Array.from(
@@ -40,6 +40,8 @@ type AuctionSimulationSectionProps = {
   optionBRemainingPayments: number;
   optionBPaymentUsd: string;
   optionBPaymentPen: string;
+  fixedAuctionTotal?: number;
+  showProrationOption?: boolean;
 };
 
 export function AuctionSimulationSection({
@@ -60,14 +62,28 @@ export function AuctionSimulationSection({
   optionBRemainingPayments,
   optionBPaymentUsd,
   optionBPaymentPen,
+  fixedAuctionTotal,
+  showProrationOption = true,
 }: AuctionSimulationSectionProps) {
   const [showProration, setShowProration] = useState(false);
+  const monthOptions = fixedAuctionTotal
+    ? AUCTION_MONTH_OPTIONS.filter((month) => {
+        const payments = fixedAuctionTotal - month;
+        return AUCTION_PAYMENT_OPTIONS.includes(payments);
+      })
+    : AUCTION_MONTH_OPTIONS;
+  const paymentOptions = fixedAuctionTotal
+    ? AUCTION_PAYMENT_OPTIONS.filter((payments) => {
+        const month = fixedAuctionTotal - payments;
+        return AUCTION_MONTH_OPTIONS.includes(month);
+      })
+    : AUCTION_PAYMENT_OPTIONS;
   const controls = [
     {
       id: 'auctionPayments',
       label: 'Cuotas a adelantar',
       value: auctionPayments,
-      options: AUCTION_PAYMENT_OPTIONS,
+      options: paymentOptions,
       onChange: onPaymentsChange,
       Icon: CalendarDays,
       optionLabel: (value: number) => `${value} cuotas`,
@@ -76,7 +92,7 @@ export function AuctionSimulationSection({
       id: 'auctionMonth',
       label: 'Mes de remate',
       value: auctionMonth,
-      options: AUCTION_MONTH_OPTIONS,
+      options: monthOptions,
       onChange: onMonthChange,
       Icon: Flag,
       optionLabel: (value: number) => `Mes ${value}`,
@@ -370,21 +386,23 @@ export function AuctionSimulationSection({
           <div aria-labelledby="auctionChoiceTitle" className="mt-[4cqw] pb-[1.2cqw]">
             <div className="relative">
               {renderOptionCard(options[0])}
-              <button
-                type="button"
-                aria-controls="prorationOption"
-                aria-expanded={showProration}
-                aria-label={showProration ? 'Ocultar prorrateo' : 'Mostrar prorrateo'}
-                onClick={() => setShowProration((visible) => !visible)}
-                className="absolute bottom-0 left-1/2 z-20 flex size-[3.8cqw] min-h-5 min-w-5 -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full border-[0.16cqw] border-[#08a544] bg-[#e7faed] text-[#087632] shadow-[0_0.25cqw_0.45cqw_#08763220] transition-colors hover:bg-[#d7f8e2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#08a544]"
-              >
-                <ChevronDown
-                  aria-hidden="true"
-                  className={`size-[2.6cqw] min-h-3 min-w-3 transition-transform ${showProration ? 'rotate-180' : ''}`}
-                />
-              </button>
+              {showProrationOption && (
+                <button
+                  type="button"
+                  aria-controls="prorationOption"
+                  aria-expanded={showProration}
+                  aria-label={showProration ? 'Ocultar prorrateo' : 'Mostrar prorrateo'}
+                  onClick={() => setShowProration((visible) => !visible)}
+                  className="absolute bottom-0 left-1/2 z-20 flex size-[3.8cqw] min-h-5 min-w-5 -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full border-[0.16cqw] border-[#08a544] bg-[#e7faed] text-[#087632] shadow-[0_0.25cqw_0.45cqw_#08763220] transition-colors hover:bg-[#d7f8e2] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#08a544]"
+                >
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={`size-[2.6cqw] min-h-3 min-w-3 transition-transform ${showProration ? 'rotate-180' : ''}`}
+                  />
+                </button>
+              )}
             </div>
-            {showProration ? (
+            {showProrationOption && showProration ? (
               <div id="prorationOption" className="mt-[2.8cqw]">
                 {renderOptionCard(options[1])}
               </div>
