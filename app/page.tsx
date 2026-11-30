@@ -1665,7 +1665,11 @@ export default function Home() {
                     onPaymentsChange={updateAuctionPayments}
                     auctionAmountUsd={formatUsd(auctionAmount)}
                     auctionAmountPen={formatPen(toPen(auctionAmount))}
-                    paidPayments={paidPayments}
+                    paidPayments={
+                      selectedProgram === 'c4'
+                        ? groupProgress + auctionMonth - 1
+                        : paidPayments
+                    }
                     remainingPayments={
                       selectedProgram === 'c4'
                         ? C4_REMAINING_PAYMENTS
@@ -1685,6 +1689,7 @@ export default function Home() {
                       selectedProgram === 'c4' ? c4AuctionTarget : undefined
                     }
                     showProrationOption={selectedProgram !== 'c4'}
+                    isDirectPlan={selectedProgram === 'c4'}
                   />
               </div>
 
