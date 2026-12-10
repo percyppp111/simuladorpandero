@@ -135,6 +135,7 @@ const PRESENTATION_SLIDES = [
   },
   { id: 'financing', label: 'Plan de Financiamiento' },
   { id: 'auction', label: 'Remate y Últimas Cuotas' },
+  { id: 'suv-catalog', label: 'Catálogo SUV' },
   {
     id: 'app',
     label: 'Aplicación Pandero',
@@ -156,6 +157,29 @@ const PRESENTATION_SLIDES = [
     },
   },
 ] as const;
+
+const SUV_CATALOG_IMAGES = [
+  { amountUsd: 12934.77, src: '/assets/catalogo-suv/CER12.png' },
+  { amountUsd: 14377.3, src: '/assets/catalogo-suv/CER14.png' },
+  { amountUsd: 15819.84, src: '/assets/catalogo-suv/CER15.png' },
+  { amountUsd: 17743.23, src: '/assets/catalogo-suv/CER17.png' },
+  { amountUsd: 19666.61, src: '/assets/catalogo-suv/CER19.png' },
+  { amountUsd: 21590, src: '/assets/catalogo-suv/CER21.png' },
+  { amountUsd: 23513.38, src: '/assets/catalogo-suv/CER23.png' },
+  { amountUsd: 25869.53, src: '/assets/catalogo-suv/CER25.png' },
+  { amountUsd: 31639, src: '/assets/catalogo-suv/CER31.png' },
+  { amountUsd: 37409, src: '/assets/catalogo-suv/CER37.png' },
+  { amountUsd: 47026, src: '/assets/catalogo-suv/CER47.png' },
+  { amountUsd: 60923, src: '/assets/catalogo-suv/CER60.png' },
+] as const;
+
+const getClosestSuvCatalogImage = (amountUsd: number) =>
+  SUV_CATALOG_IMAGES.reduce((closest, image) =>
+    Math.abs(image.amountUsd - amountUsd) <
+    Math.abs(closest.amountUsd - amountUsd)
+      ? image
+      : closest,
+  );
 
 const REGISTRATION_OPTIONS = [
   { value: 'discount-20', label: 'Descuento 20%', rate: 0.04, discount: 0.2 },
@@ -1421,8 +1445,20 @@ export default function Home() {
 
               {(() => {
                 const slide = PRESENTATION_SLIDES[activePresentationSlide];
-                if (!('image' in slide)) return null;
-                const imageSlide = slide.image;
+                const imageSlide =
+                  slide.id === 'suv-catalog'
+                    ? {
+                        src: getClosestSuvCatalogImage(
+                          selectedCertificate.amountUsd,
+                        ).src,
+                        alt: 'Catálogo SUV correspondiente al certificado más cercano',
+                        width: 1055,
+                        height: 1491,
+                      }
+                    : 'image' in slide
+                      ? slide.image
+                      : null;
+                if (!imageSlide) return null;
 
                 return (
                   <figure

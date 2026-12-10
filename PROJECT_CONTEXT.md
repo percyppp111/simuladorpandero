@@ -35,7 +35,8 @@
 - Selección de certificado, avance de grupo (1–20), inscripción, tipo de cambio, asesor, teléfono y cliente.
 - Inscripción configurable: descuento del 20% sobre la opción 4%, o tasas de 4%, 4.5%, 5% y 6%.
 - C9 permite administración de 18% o 21%; C4 utiliza 25% fijo.
-- Siete vistas: Beneficios, Certificados, Sorteo y Remate, Plan de Financiamiento, Remate/Plan Directo, Aplicación Pandero y Cómo ingresar.
+- Ocho vistas: Beneficios, Certificados, Sorteo y Remate, Plan de Financiamiento, Remate/Plan Directo, Catálogo SUV, Aplicación Pandero y Cómo ingresar.
+- Catálogo SUV: selecciona entre 12 láminas estáticas de `public/assets/catalogo-suv/` por el importe USD más cercano al certificado activo de C9 o C4; si coincide, muestra esa lámina.
 - Navegación de vistas por pestañas, teclado y gesto horizontal en pantalla táctil.
 - Láminas ampliadas en pantallas táctiles tipo iPad.
 - Resumen de financiamiento con importes USD/PEN, datos del asesor/cliente y fecha local de Lima.
