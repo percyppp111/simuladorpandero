@@ -13,6 +13,7 @@ import {
   useState,
 } from 'react';
 import {
+  ArrowRight,
   Award,
   CalendarDays,
   CarFront,
@@ -319,6 +320,7 @@ export default function Home() {
   const [administrationRate, setAdministrationRate] = useState(0.18);
   const [registrationOption, setRegistrationOption] =
     useState<RegistrationOptionValue>('4');
+  const [showRegistrationDiscount, setShowRegistrationDiscount] = useState(false);
   const [showRemateProbability, setShowRemateProbability] = useState(false);
   const [advisorName, setAdvisorName] = useState('Percy Flores');
   const [advisorPhone, setAdvisorPhone] = useState('963 845 676');
@@ -425,7 +427,12 @@ export default function Home() {
     const source = summary === 'financing'
       ? panel
       : panel?.querySelector<HTMLElement>('section');
-    const captureWidth = Math.min(736, panel?.parentElement?.getBoundingClientRect().width ?? 0);
+    const captureWidth = Math.min(
+      736,
+      panel?.getBoundingClientRect().width ||
+        panel?.parentElement?.getBoundingClientRect().width ||
+        window.innerWidth - 24,
+    );
     let snapshotHost: HTMLDivElement | null = null;
     setDownloadingSummary(summary);
     setDownloadError('');
@@ -606,6 +613,14 @@ export default function Home() {
     selectedRegistrationOption.rate,
     0,
   );
+  const registrationFeeAtFivePercent = calculateRegistrationUsd(
+    selectedCertificate.amountUsd,
+    REGISTRATION_OPTIONS[3].rate,
+  );
+  const annualAdministrationPercent = (
+    (selectedProgram === 'c4' ? 0.25 : administrationRate) *
+    12 / TOTAL_TERM_MONTHS * 100
+  ).toFixed(1);
   const monthlyPaymentTermMonths =
     selectedProgram === 'c4'
       ? TOTAL_TERM_MONTHS
@@ -1150,7 +1165,7 @@ export default function Home() {
                     </div>
                   </div>
 
-                  <div className={selectedProgram === 'c9' ? 'mt-3 grid grid-cols-2 gap-2' : 'mt-3 flex items-center justify-between gap-3'}>
+                  <div className={selectedProgram === 'c9' ? 'mt-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-2' : 'mt-3 flex items-center justify-between gap-3'}>
                     <div className={selectedProgram === 'c9' ? 'min-w-0' : 'contents'}>
                       <Label
                         htmlFor="registrationOption"
@@ -1162,11 +1177,10 @@ export default function Home() {
                       id="registrationOption"
                       name="registrationOption"
                       value={registrationOption}
-                      onChange={(event) =>
-                        setRegistrationOption(
-                          event.target.value as RegistrationOptionValue,
-                        )
-                      }
+                      onChange={(event) => {
+                        setRegistrationOption(event.target.value as RegistrationOptionValue);
+                        setShowRegistrationDiscount(false);
+                      }}
                       className={`h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm font-bold text-slate-950 outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15 ${selectedProgram === 'c9' ? 'w-full min-w-0' : 'min-w-[9.5rem]'}`}
                     >
                       {REGISTRATION_OPTIONS.map((option) => (
@@ -1177,8 +1191,21 @@ export default function Home() {
                       </select>
                     </div>
                     {selectedProgram === 'c9' && (
+                      <button
+                        type="button"
+                        aria-pressed={showRegistrationDiscount}
+                        onClick={() => {
+                          setRegistrationOption('4');
+                          setShowRegistrationDiscount((current) => !current);
+                        }}
+                        className={`h-9 rounded-lg border px-2 text-[10px] font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${showRegistrationDiscount ? 'border-primary bg-primary text-white shadow-sm' : 'border-sky-200 bg-sky-50 text-primary hover:bg-sky-100'}`}
+                      >
+                        DESCUENTO
+                      </button>
+                    )}
+                    {selectedProgram === 'c9' && (
                       <div className="min-w-0">
-                        <Label htmlFor="showRemateProbability" className="mb-1 block whitespace-nowrap text-xs font-bold text-slate-900">
+                        <Label htmlFor="showRemateProbability" className="mb-1 block whitespace-nowrap text-[10px] font-bold text-slate-900 min-[420px]:text-xs">
                           T. Probabilidades
                         </Label>
                         <select
@@ -1585,31 +1612,49 @@ export default function Home() {
                       <span className="flex size-[8cqw] shrink-0 items-center justify-center rounded-[3.2cqw] bg-sky-50 text-primary">
                         <ReceiptText className="size-[5cqw]" aria-hidden="true" />
                       </span>
-                      <dt className="text-[4.2cqw] font-normal leading-tight text-slate-950">
+                      <dt className="text-[4cqw] font-medium leading-tight text-slate-950">
                         Cuota de inscripción
                       </dt>
                     </div>
                     <dd className="flex shrink-0 -translate-x-[1cqw] flex-col items-end text-right text-[5.5cqw] font-extrabold leading-none tracking-tight text-slate-950 tabular-nums">
-                      {selectedRegistrationOption.discount > 0 ? (
-                        <span className="flex items-baseline justify-end gap-[1.2cqw] whitespace-nowrap">
-                          <span className="text-[3.5cqw] font-semibold text-slate-500 line-through decoration-[0.12em]">
-                            {formatUsd(registrationFeeBeforeDiscount)}
+                      {showRegistrationDiscount && selectedProgram === 'c9' ? (
+                        <span className="flex items-center justify-end gap-[1cqw] whitespace-nowrap">
+                          <span className="flex flex-col items-end">
+                            <span className="text-[3.8cqw] font-semibold text-slate-500 line-through decoration-red-500 decoration-[0.12em]">
+                              {formatUsd(registrationFeeAtFivePercent)}
+                            </span>
+                            <span className="mt-[0.7cqw] text-[2.8cqw] font-medium text-slate-500">(5% + IGV)</span>
                           </span>
-                          <span>{formatUsd(registrationFee)}</span>
+                          <ArrowRight className="size-[3.5cqw] shrink-0 text-sky-500" aria-hidden="true" />
+                          <span className="flex flex-col items-end">
+                            <span>{formatUsd(registrationFee)}</span>
+                            <span className="mt-[0.7cqw] text-[2.8cqw] font-medium text-slate-500">(4% + IGV)</span>
+                          </span>
                         </span>
                       ) : (
-                        <span className="whitespace-nowrap">{formatUsd(registrationFee)}</span>
+                        <>
+                          {selectedRegistrationOption.discount > 0 ? (
+                            <span className="flex items-baseline justify-end gap-[1.2cqw] whitespace-nowrap">
+                              <span className="text-[3.5cqw] font-semibold text-slate-500 line-through decoration-[0.12em]">
+                                {formatUsd(registrationFeeBeforeDiscount)}
+                              </span>
+                              <span>{formatUsd(registrationFee)}</span>
+                            </span>
+                          ) : (
+                            <span className="whitespace-nowrap">{formatUsd(registrationFee)}</span>
+                          )}
+                          <span className="mt-[1cqw] inline-flex items-center gap-[1.2cqw] whitespace-nowrap text-[3.5cqw] font-medium leading-none text-slate-500">
+                            {selectedRegistrationOption.discount > 0 ? (
+                              <>
+                                <span>(4% + IGV)</span>
+                                <strong className="font-extrabold text-rose-600">−20%</strong>
+                              </>
+                            ) : (
+                              `(${selectedRegistrationOption.label} + IGV)`
+                            )}
+                          </span>
+                        </>
                       )}
-                      <span className="mt-[1cqw] inline-flex items-center gap-[1.2cqw] whitespace-nowrap text-[3.5cqw] font-medium leading-none text-slate-500">
-                        {selectedRegistrationOption.discount > 0 ? (
-                          <>
-                            <span>(4% + IGV)</span>
-                            <strong className="font-extrabold text-rose-600">−20%</strong>
-                          </>
-                        ) : (
-                          `(${selectedRegistrationOption.label} + IGV)`
-                        )}
-                      </span>
                     </dd>
                   </div>
                   <div className="flex items-center justify-between gap-[2.5cqw] border-b border-sky-100 px-[1.5cqw] py-[1.4cqw]">
@@ -1617,8 +1662,11 @@ export default function Home() {
                       <span className="flex size-[8cqw] shrink-0 items-center justify-center rounded-[3.2cqw] bg-sky-50 text-primary">
                         <CalendarDays className="size-[5cqw]" aria-hidden="true" />
                       </span>
-                      <dt className="text-[4.2cqw] font-normal leading-tight text-slate-950">
-                        Cuota mensual
+                      <dt className="text-[4cqw] font-medium leading-tight text-slate-950">
+                        <span className="block">Cuota mensual</span>
+                        <span className="block whitespace-nowrap text-[2.8cqw] font-semibold text-slate-500">
+                          Incluye Administración anual de <strong className="font-extrabold text-slate-950">{annualAdministrationPercent}%</strong>
+                        </span>
                       </dt>
                     </div>
                     <dd className="flex shrink-0 -translate-x-[1cqw] flex-col items-end text-right text-[5.5cqw] font-extrabold leading-none tracking-tight text-sky-600 tabular-nums">
@@ -1635,7 +1683,7 @@ export default function Home() {
                       <span className="flex size-[8cqw] shrink-0 items-center justify-center rounded-[3.2cqw] bg-sky-50 text-primary">
                         <Clock3 className="size-[5cqw]" aria-hidden="true" />
                       </span>
-                      <dt className="text-[4.2cqw] font-normal leading-tight text-slate-950">
+                      <dt className="text-[4cqw] font-medium leading-tight text-slate-950">
                         Plazo
                       </dt>
                     </div>

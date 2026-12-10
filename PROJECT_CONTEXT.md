@@ -34,12 +34,14 @@
 - Selector entre `Seminuevo C9` y `Pandero Ya C4`, cada uno con su catálogo de certificados.
 - Selección de certificado, avance de grupo (1–20), inscripción, tipo de cambio, asesor, teléfono y cliente.
 - Inscripción configurable: descuento del 20% sobre la opción 4%, o tasas de 4%, 4.5%, 5% y 6%.
+- En C9, el botón `DESCUENTO` selecciona 4% y muestra en la lámina la comparación visual entre inscripción de 5% tachada y 4% vigente; cambiar la inscripción manualmente oculta la comparación.
 - C9 permite administración de 18% o 21%; C4 utiliza 25% fijo.
 - Ocho vistas: Beneficios, Certificados, Sorteo y Remate, Plan de Financiamiento, Remate/Plan Directo, Catálogo SUV, Aplicación Pandero y Cómo ingresar.
 - Catálogo SUV: selecciona entre 12 láminas estáticas de `public/assets/catalogo-suv/` por el importe USD más cercano al certificado activo de C9 o C4; si coincide, muestra esa lámina.
 - Navegación de vistas por pestañas, teclado y gesto horizontal en pantalla táctil.
 - Láminas ampliadas en pantallas táctiles tipo iPad.
 - Resumen de financiamiento con importes USD/PEN, datos del asesor/cliente y fecha local de Lima.
+- La cuota mensual de la lámina indica la administración anual equivalente: 3.6% o 4.2% en C9 y 5.0% en C4.
 - Simulación de remate con mes, cuotas adelantadas, capital, cuotas pagadas/restantes y dos alternativas de continuidad para C9.
 - C4 se presenta como `Pandero YA | Plan Directo`, con 24 cuotas para adjudicación directa y sin opción de prorrateo.
 - Línea de tiempo responsive con segmentos de avance, pagadas, restantes y adelantadas. Admite arrastre con puntero y flechas del teclado.
