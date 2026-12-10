@@ -23,8 +23,6 @@ import {
   FileText,
   Landmark,
   LoaderCircle,
-  Maximize2,
-  Minimize2,
   Phone,
   ReceiptText,
   Trash2,
@@ -109,7 +107,7 @@ const PRESENTATION_SLIDES = [
     id: 'benefits',
     label: 'Pandero Beneficios',
     image: {
-      src: '/assets/pandero-beneficios.png',
+      src: '/assets/pandero-beneficios.webp',
       alt: 'Beneficios de Pandero Auto',
       width: 1086,
       height: 1448,
@@ -120,31 +118,41 @@ const PRESENTATION_SLIDES = [
     label: 'Certificados',
     image: {
       src: '/assets/pandero-certificados.png',
-      alt: 'Planes y certificados de financiamiento Pandero Auto',
-      width: 1122,
-      height: 1402,
+      alt: 'Tabla promocional de certificados y cuotas para auto seminuevo',
+      width: 1087,
+      height: 1446,
     },
   },
   {
     id: 'raffle',
     label: 'Sorteo y Remate',
     image: {
-      src: '/assets/pandero-sorteo-remate.png',
+      src: '/assets/pandero-sorteo-remate.webp',
       alt: 'Procedimiento de sorteo y remate de Pandero Auto',
-      width: 1122,
-      height: 1402,
+      width: 1440,
+      height: 1799,
     },
   },
   { id: 'financing', label: 'Plan de Financiamiento' },
   { id: 'auction', label: 'Remate y Últimas Cuotas' },
   {
+    id: 'app',
+    label: 'Aplicación Pandero',
+    image: {
+      src: '/assets/pandero-aplicacion.jpeg',
+      alt: 'Pantalla principal de la aplicación Pandero Auto',
+      width: 719,
+      height: 1600,
+    },
+  },
+  {
     id: 'how-to-join',
     label: 'Cómo ingresar',
     image: {
-      src: '/assets/pandero-como-ingresar.jpeg',
+      src: '/assets/pandero-como-ingresar.webp',
       alt: 'Cómo ingresar a Pandero paso a paso',
-      width: 853,
-      height: 1280,
+      width: 1200,
+      height: 1801,
     },
   },
 ] as const;
@@ -304,8 +312,6 @@ export default function Home() {
   const [auctionMonth, setAuctionMonth] = useState(MIN_SIMULATOR_VALUE);
   const [auctionPayments, setAuctionPayments] = useState(12);
   const [activePresentationSlide, setActivePresentationSlide] = useState(0);
-  const [isPresentationFullscreen, setIsPresentationFullscreen] = useState(false);
-  const presentationViewerRef = useRef<HTMLDivElement>(null);
   const presentationSwipeStartRef = useRef<{ x: number; y: number } | null>(
     null,
   );
@@ -390,39 +396,6 @@ export default function Home() {
         inline: 'center',
       });
   }, [activePresentationSlide]);
-
-  useEffect(() => {
-    if (!isPresentationFullscreen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      if (document.fullscreenElement === presentationViewerRef.current) {
-        void document.exitFullscreen();
-      }
-      setIsPresentationFullscreen(false);
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isPresentationFullscreen]);
-
-  const togglePresentationFullscreen = () => {
-    if (isPresentationFullscreen) {
-      if (document.fullscreenElement === presentationViewerRef.current) {
-        void document.exitFullscreen();
-      }
-      setIsPresentationFullscreen(false);
-      return;
-    }
-    setIsPresentationFullscreen(true);
-    const viewer = presentationViewerRef.current;
-    if (viewer?.requestFullscreen && document.fullscreenEnabled) {
-      void viewer.requestFullscreen().catch(() => undefined);
-    }
-  };
 
   const downloadSummary = async (summary: 'financing' | 'auction') => {
     if (downloadingSummary) return;
@@ -1399,24 +1372,6 @@ export default function Home() {
               )}
               </div>
 
-              <div
-                ref={presentationViewerRef}
-                className={isPresentationFullscreen
-                  ? 'presentation-viewer-fullscreen fixed inset-0 z-50 grid content-start gap-3 overflow-y-auto overscroll-contain bg-slate-100 p-3 sm:p-5'
-                  : 'grid gap-3 lg:col-span-2'}
-              >
-              <div className={isPresentationFullscreen ? 'sticky top-0 z-20 flex justify-end bg-slate-100/90 py-1 backdrop-blur' : 'flex justify-end'}>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={togglePresentationFullscreen}
-                  aria-label={isPresentationFullscreen ? 'Salir de pantalla completa' : 'Ver lámina en pantalla completa'}
-                  className="border-sky-200 bg-white text-xs text-primary hover:bg-sky-50"
-                >
-                  {isPresentationFullscreen ? <Minimize2 className="size-4" aria-hidden="true" /> : <Maximize2 className="size-4" aria-hidden="true" />}
-                  {isPresentationFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
-                </Button>
-              </div>
               <nav
                 aria-label="Vistas del simulador"
                 className="min-w-0 rounded-2xl border border-sky-200/90 bg-white p-1.5 shadow-[0_8px_22px_rgb(15_73_122/8%)] lg:col-span-2"
@@ -1783,8 +1738,6 @@ export default function Home() {
                     showProrationOption={selectedProgram !== 'c4'}
                     isDirectPlan={selectedProgram === 'c4'}
                   />
-              </div>
-
               </div>
 
               <section

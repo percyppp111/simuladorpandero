@@ -13,7 +13,7 @@ Mantener y evolucionar el simulador comercial de Pandero sin alterar cálculos, 
 - Mantener sincronizados los controles equivalentes: selectores, línea de tiempo, arrastre, teclado y programa activo.
 - Preservar los límites numéricos y normalizar entradas antes de calcular. No cambiar certificados, tasas, asesores ni fórmulas sin una instrucción explícita.
 - Para cambios de lógica, comprobar al menos C9 y C4, valores mínimos/máximos, cambio de programa y conversión USD/PEN.
-- Para cambios visuales, comprobar móvil y escritorio, las seis vistas, la línea de tiempo y las dos exportaciones PNG.
+- Para cambios visuales, comprobar móvil y escritorio, las siete vistas, la línea de tiempo y las dos exportaciones PNG.
 - Usar `npm run lint` y `npm run build` tras cambios relevantes. No corregir advertencias o archivos ajenos al alcance sin autorización.
 - No añadir dependencias salvo necesidad clara y autorización del usuario.
 - No ejecutar commits, push, pull requests ni deploy salvo petición explícita.

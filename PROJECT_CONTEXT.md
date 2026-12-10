@@ -35,9 +35,9 @@
 - Selección de certificado, avance de grupo (1–20), inscripción, tipo de cambio, asesor, teléfono y cliente.
 - Inscripción configurable: descuento del 20% sobre la opción 4%, o tasas de 4%, 4.5%, 5% y 6%.
 - C9 permite administración de 18% o 21%; C4 utiliza 25% fijo.
-- Seis vistas: Beneficios, Certificados, Sorteo y Remate, Plan de Financiamiento, Remate/Plan Directo y Cómo ingresar.
+- Siete vistas: Beneficios, Certificados, Sorteo y Remate, Plan de Financiamiento, Remate/Plan Directo, Aplicación Pandero y Cómo ingresar.
 - Navegación de vistas por pestañas, teclado y gesto horizontal en pantalla táctil.
-- Láminas ampliadas en pantallas táctiles tipo iPad y vista de pantalla completa con cierre mediante botón o tecla Escape; si el navegador no admite pantalla completa nativa, se usa una vista que ocupa el área visible.
+- Láminas ampliadas en pantallas táctiles tipo iPad.
 - Resumen de financiamiento con importes USD/PEN, datos del asesor/cliente y fecha local de Lima.
 - Simulación de remate con mes, cuotas adelantadas, capital, cuotas pagadas/restantes y dos alternativas de continuidad para C9.
 - C4 se presenta como `Pandero YA | Plan Directo`, con 24 cuotas para adjudicación directa y sin opción de prorrateo.
