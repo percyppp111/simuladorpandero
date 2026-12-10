@@ -1105,14 +1105,14 @@ export default function Home() {
                     <div>
                       <Label
                         htmlFor="certificate"
-                        className="mb-1 block text-xs font-medium text-slate-600"
+                        className="mb-1 block text-xs font-bold text-slate-900"
                       >
                         Certificado
                       </Label>
                       <select
                         id="certificate"
                         name="certificate"
-                        className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-base font-medium outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15 lg:text-sm"
+                        className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-base font-bold outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15 lg:text-sm"
                         value={certificateId}
                         onChange={(event) =>
                           setCertificateId(event.target.value)
@@ -1128,14 +1128,14 @@ export default function Home() {
                     <div>
                       <Label
                         htmlFor="groupProgress"
-                        className="mb-1 block whitespace-nowrap text-xs font-medium text-slate-600"
+                        className="mb-1 block whitespace-nowrap text-xs font-bold text-slate-900"
                       >
                         Avance de Grupo
                       </Label>
                       <select
                         id="groupProgress"
                         name="groupProgress"
-                        className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-base font-medium outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15 lg:text-sm"
+                        className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-base font-bold outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15 lg:text-sm"
                         value={groupProgress}
                         onChange={(event) =>
                           updateGroupProgress(Number(event.target.value))
@@ -1150,11 +1150,11 @@ export default function Home() {
                     </div>
                   </div>
 
-                  <div className={`border-t border-sky-200 ${selectedProgram === 'c9' ? 'mt-1 grid grid-cols-2 gap-2 pt-0.5' : 'mt-2 flex items-center justify-between gap-3 pt-2'}`}>
+                  <div className={selectedProgram === 'c9' ? 'mt-3 grid grid-cols-2 gap-2' : 'mt-3 flex items-center justify-between gap-3'}>
                     <div className={selectedProgram === 'c9' ? 'min-w-0' : 'contents'}>
                       <Label
                         htmlFor="registrationOption"
-                        className={`text-xs font-bold text-slate-900 ${selectedProgram === 'c9' ? 'mb-0.5 block' : ''}`}
+                        className={`text-xs font-bold text-slate-900 ${selectedProgram === 'c9' ? 'mb-1 block' : ''}`}
                       >
                         Inscripción
                       </Label>
@@ -1167,7 +1167,7 @@ export default function Home() {
                           event.target.value as RegistrationOptionValue,
                         )
                       }
-                      className={`h-8 rounded-lg border border-slate-300 bg-white px-2 text-sm font-bold text-slate-950 outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15 ${selectedProgram === 'c9' ? 'w-full min-w-0' : 'min-w-[9.5rem]'}`}
+                      className={`h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm font-bold text-slate-950 outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15 ${selectedProgram === 'c9' ? 'w-full min-w-0' : 'min-w-[9.5rem]'}`}
                     >
                       {REGISTRATION_OPTIONS.map((option) => (
                         <option key={option.value} value={option.value}>
@@ -1178,7 +1178,7 @@ export default function Home() {
                     </div>
                     {selectedProgram === 'c9' && (
                       <div className="min-w-0">
-                        <Label htmlFor="showRemateProbability" className="mb-0.5 block whitespace-nowrap text-xs font-bold text-slate-900">
+                        <Label htmlFor="showRemateProbability" className="mb-1 block whitespace-nowrap text-xs font-bold text-slate-900">
                           T. Probabilidades
                         </Label>
                         <select
@@ -1186,7 +1186,7 @@ export default function Home() {
                           name="showRemateProbability"
                           value={showRemateProbability ? 'yes' : 'no'}
                           onChange={(event) => setShowRemateProbability(event.target.value === 'yes')}
-                          className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm font-bold text-slate-950 outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15"
+                          className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm font-bold text-slate-950 outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15"
                         >
                           <option value="no">NO</option>
                           <option value="yes">SÍ</option>
@@ -1196,10 +1196,11 @@ export default function Home() {
                   </div>
 
                   {selectedProgram === 'c9' && (
-                    <fieldset className="border-t border-sky-200 pt-1.5">
-                      <legend className="mb-1 text-xs font-bold text-slate-900">
-                        ADM.
-                      </legend>
+                    <fieldset className="mt-3">
+                      <legend className="sr-only">Administración</legend>
+                      <span aria-hidden="true" className="mb-1 block text-xs font-bold text-slate-900">
+                        Administración
+                      </span>
                       <div className="grid grid-cols-2 gap-2">
                         {[0.18, 0.21].map((rate) => {
                           const isSelected = administrationRate === rate;
@@ -1210,7 +1211,7 @@ export default function Home() {
                               type="button"
                               aria-pressed={isSelected}
                               onClick={() => setAdministrationRate(rate)}
-                              className={`h-8 rounded-lg border text-sm font-extrabold transition ${
+                              className={`h-9 rounded-lg border text-sm font-bold transition ${
                                 isSelected
                                   ? 'border-primary bg-primary text-white shadow-sm'
                                   : 'border-sky-200 bg-sky-50 text-primary hover:bg-sky-100'
@@ -1224,7 +1225,7 @@ export default function Home() {
                     </fieldset>
                   )}
 
-                  <div className="mt-2 flex items-center justify-between gap-2 border-t border-sky-200 pt-2">
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-sky-200 pt-3">
                     <Label
                       htmlFor="exchangeRate"
                       className="max-w-32 text-xs font-bold leading-tight text-slate-900"
@@ -1268,7 +1269,7 @@ export default function Home() {
                             event.currentTarget.blur();
                           }
                         }}
-                        className="h-8 w-[4.5rem] rounded-lg px-2 text-center text-base font-medium lg:text-sm"
+                        className="h-8 w-[4.5rem] rounded-lg px-2 text-center text-base font-bold lg:text-sm"
                       />
                       <span className="text-xs font-medium text-slate-500">
                         PEN
@@ -1403,6 +1404,10 @@ export default function Home() {
                 >
                   {PRESENTATION_SLIDES.map((slide, index) => {
                     const isActive = activePresentationSlide === index;
+                    const isHighlighted =
+                      slide.id === 'financing' ||
+                      slide.id === 'auction' ||
+                      slide.id === 'how-to-join';
 
                     return (
                       <button
@@ -1439,7 +1444,9 @@ export default function Home() {
                         className={`min-h-9 min-w-[8.4rem] flex-1 rounded-xl px-3 py-2 text-xs font-bold leading-tight transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:min-w-0 ${
                           isActive
                             ? 'bg-gradient-to-r from-sky-500 to-blue-700 text-white shadow-sm'
-                            : 'bg-sky-50 text-slate-700 hover:bg-sky-100'
+                            : isHighlighted
+                              ? 'bg-gradient-to-r from-sky-100 to-blue-100 text-blue-900 ring-1 ring-inset ring-sky-400 shadow-sm hover:from-sky-200 hover:to-blue-200'
+                              : 'bg-sky-50 text-slate-700 hover:bg-sky-100'
                         }`}
                       >
                         {slide.label}
