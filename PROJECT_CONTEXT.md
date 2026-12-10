@@ -87,6 +87,7 @@ Fórmulas de `lib/simulator.ts`:
 - Mobile-first, ancho máximo aproximado de 66 rem en escritorio.
 - Las láminas principales usan container queries y `cqw` para escalar de forma proporcional y exportarse con fidelidad.
 - La ampliación para iPad afecta solo a la visualización; las descargas PNG conservan 1200 px de ancho.
+- Al cambiar de vista, solo se desplaza horizontalmente la barra de pestañas; la página conserva su posición vertical.
 - En segmentos estrechos, la etiqueta se reduce al número o se mueve a tarjetas auxiliares según medidas obtenidas con `ResizeObserver`.
 - En C4 se oculta el control final independiente de la línea de tiempo porque mes y adelanto están vinculados al total directo.
 - Cambiar el avance de C4 reinicia el mes a 1 y recalcula las cuotas adelantadas.

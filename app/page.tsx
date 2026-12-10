@@ -339,6 +339,7 @@ export default function Home() {
   const [auctionMonth, setAuctionMonth] = useState(MIN_SIMULATOR_VALUE);
   const [auctionPayments, setAuctionPayments] = useState(12);
   const [activePresentationSlide, setActivePresentationSlide] = useState(0);
+  const presentationTabsRef = useRef<HTMLDivElement>(null);
   const presentationSwipeStartRef = useRef<{ x: number; y: number } | null>(
     null,
   );
@@ -400,15 +401,19 @@ export default function Home() {
   };
 
   useEffect(() => {
-    document
-      .getElementById(
-        `presentation-tab-${PRESENTATION_SLIDES[activePresentationSlide].id}`,
-      )
-      ?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'nearest',
-        inline: 'center',
-      });
+    const tabs = presentationTabsRef.current;
+    const activeTab = document.getElementById(
+      `presentation-tab-${PRESENTATION_SLIDES[activePresentationSlide].id}`,
+    );
+    if (!tabs || !activeTab) return;
+
+    const tabsBounds = tabs.getBoundingClientRect();
+    const tabBounds = activeTab.getBoundingClientRect();
+    tabs.scrollTo({
+      left: tabs.scrollLeft + tabBounds.left - tabsBounds.left -
+        (tabsBounds.width - tabBounds.width) / 2,
+      behavior: 'smooth',
+    });
   }, [activePresentationSlide]);
 
   const downloadSummary = async (summary: 'financing' | 'auction') => {
@@ -1391,6 +1396,7 @@ export default function Home() {
                 className="min-w-0 rounded-2xl border border-sky-200/90 bg-white p-1.5 shadow-[0_8px_22px_rgb(15_73_122/8%)] lg:col-span-2"
               >
                 <div
+                  ref={presentationTabsRef}
                   role="tablist"
                   aria-label="Seleccionar contenido"
                   className="flex gap-1.5 overflow-x-auto overscroll-x-contain p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -1427,7 +1433,7 @@ export default function Home() {
                               .getElementById(
                                 `presentation-tab-${PRESENTATION_SLIDES[nextIndex].id}`,
                               )
-                              ?.focus(),
+                              ?.focus({ preventScroll: true }),
                           );
                         }}
                         className={`min-h-9 min-w-[8.4rem] flex-1 rounded-xl px-3 py-2 text-xs font-bold leading-tight transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:min-w-0 ${
