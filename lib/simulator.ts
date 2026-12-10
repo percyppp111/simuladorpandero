@@ -109,6 +109,34 @@ export function normalizeGroupProgress(value: number) {
   return clampInteger(value, MIN_SIMULATOR_VALUE, MAX_GROUP_PROGRESS);
 }
 
+const REMATE_PROBABILITY_LEVELS = {
+  'Muy baja': { color: '#EF4444', range: 'Menos del 31%' },
+  Baja: { color: '#F08A19', range: '31%-60%' },
+  Media: { color: '#EAB308', range: '61%-80%' },
+  Alta: { color: '#2563EB', range: '81%-90%' },
+  'Muy alta': { color: '#16A34A', range: 'Más del 90%' },
+} as const;
+
+const REMATE_PROBABILITY_MATRIX = [
+  ['Muy baja', 'Baja', 'Media', 'Alta', 'Muy alta'],
+  ['Muy baja', 'Media', 'Alta', 'Muy alta', 'Muy alta'],
+  ['Muy baja', 'Media', 'Alta', 'Muy alta', 'Muy alta'],
+  ['Muy baja', 'Media', 'Muy alta', 'Muy alta', 'Muy alta'],
+  ['Muy baja', 'Media', 'Muy alta', 'Muy alta', 'Muy alta'],
+  ['Muy baja', 'Media', 'Muy alta', 'Muy alta', 'Muy alta'],
+] as const;
+
+export function getRemateProbability(month: number, quotas: number) {
+  const noReference = { level: 'Sin referencia', color: '#94A3B8', range: '—' } as const;
+  if (!Number.isInteger(month) || !Number.isInteger(quotas) || month < 1 || month > 19 || quotas < 1 || quotas > 30) {
+    return noReference;
+  }
+  const monthBand = month <= 3 ? 0 : month <= 6 ? 1 : month <= 9 ? 2 : month <= 12 ? 3 : month <= 15 ? 4 : 5;
+  const quotaBand = quotas <= 5 ? 0 : quotas <= 15 ? 1 : quotas <= 20 ? 2 : quotas <= 25 ? 3 : 4;
+  const level = REMATE_PROBABILITY_MATRIX[monthBand][quotaBand];
+  return { level, ...REMATE_PROBABILITY_LEVELS[level] };
+}
+
 export function calculatePlan(
   mesRemate: number,
   cuotasRemate: number,

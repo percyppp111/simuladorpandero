@@ -160,3 +160,13 @@ body {
     touch-action: pan-y;
   }
 }
+
+@media (min-width: 700px) and (any-pointer: coarse) {
+  .presentation-slide {
+    max-width: min(100%, 64rem);
+  }
+}
+
+.presentation-viewer-fullscreen .presentation-slide {
+  max-width: min(100%, 70.125rem);
+}

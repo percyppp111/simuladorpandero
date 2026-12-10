@@ -23,6 +23,8 @@ import {
   FileText,
   Landmark,
   LoaderCircle,
+  Maximize2,
+  Minimize2,
   Phone,
   ReceiptText,
   Trash2,
@@ -282,9 +284,10 @@ export default function Home() {
   const [administrationRate, setAdministrationRate] = useState(0.18);
   const [registrationOption, setRegistrationOption] =
     useState<RegistrationOptionValue>('4');
+  const [showRemateProbability, setShowRemateProbability] = useState(false);
   const [advisorName, setAdvisorName] = useState('Percy Flores');
   const [advisorPhone, setAdvisorPhone] = useState('963 845 676');
-  const [clientName, setClientName] = useState('Julian Robles Paredes');
+  const [clientName, setClientName] = useState('');
   const [proposalDate] = useState(() =>
     new Intl.DateTimeFormat('es-PE', {
       day: '2-digit',
@@ -301,6 +304,8 @@ export default function Home() {
   const [auctionMonth, setAuctionMonth] = useState(MIN_SIMULATOR_VALUE);
   const [auctionPayments, setAuctionPayments] = useState(12);
   const [activePresentationSlide, setActivePresentationSlide] = useState(0);
+  const [isPresentationFullscreen, setIsPresentationFullscreen] = useState(false);
+  const presentationViewerRef = useRef<HTMLDivElement>(null);
   const presentationSwipeStartRef = useRef<{ x: number; y: number } | null>(
     null,
   );
@@ -386,27 +391,73 @@ export default function Home() {
       });
   }, [activePresentationSlide]);
 
+  useEffect(() => {
+    if (!isPresentationFullscreen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (document.fullscreenElement === presentationViewerRef.current) {
+        void document.exitFullscreen();
+      }
+      setIsPresentationFullscreen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isPresentationFullscreen]);
+
+  const togglePresentationFullscreen = () => {
+    if (isPresentationFullscreen) {
+      if (document.fullscreenElement === presentationViewerRef.current) {
+        void document.exitFullscreen();
+      }
+      setIsPresentationFullscreen(false);
+      return;
+    }
+    setIsPresentationFullscreen(true);
+    const viewer = presentationViewerRef.current;
+    if (viewer?.requestFullscreen && document.fullscreenEnabled) {
+      void viewer.requestFullscreen().catch(() => undefined);
+    }
+  };
+
   const downloadSummary = async (summary: 'financing' | 'auction') => {
     if (downloadingSummary) return;
 
-    const previousSlide = activePresentationSlide;
-    const downloadSlide = summary === 'financing' ? 3 : 4;
+    const panel = summary === 'financing'
+      ? financingSummaryRef.current
+      : auctionSummaryRef.current;
+    const source = summary === 'financing'
+      ? panel
+      : panel?.querySelector<HTMLElement>('section');
+    const captureWidth = Math.min(736, panel?.parentElement?.getBoundingClientRect().width ?? 0);
+    let snapshotHost: HTMLDivElement | null = null;
     setDownloadingSummary(summary);
     setDownloadError('');
     try {
-      if (previousSlide !== downloadSlide) {
-        setActivePresentationSlide(downloadSlide);
-        await new Promise<void>((resolve) =>
-          requestAnimationFrame(() =>
-            requestAnimationFrame(() => resolve()),
-          ),
-        );
-      }
-
-      const node = summary === 'financing'
-        ? financingSummaryRef.current
-        : auctionSummaryRef.current?.querySelector<HTMLElement>('section');
-      if (!node) throw new Error('No se encontró el resumen');
+      if (!source || !captureWidth) throw new Error('No se encontró el resumen');
+      const node = source.cloneNode(true) as HTMLElement;
+      if (summary === 'financing') node.classList.remove('hidden');
+      const originalSelects = source.querySelectorAll('select');
+      const clonedSelects = node.querySelectorAll('select');
+      originalSelects.forEach((select, index) => {
+        const clonedSelect = clonedSelects[index];
+        clonedSelect.value = select.value;
+        clonedSelect.querySelectorAll('option').forEach((option) => {
+          if (option.value === select.value) option.setAttribute('selected', '');
+          else option.removeAttribute('selected');
+        });
+      });
+      node.removeAttribute('id');
+      node.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
+      snapshotHost = document.createElement('div');
+      snapshotHost.style.cssText = `position:fixed;left:-10000px;top:0;width:${captureWidth}px;pointer-events:none;z-index:-1`;
+      node.querySelectorAll('img').forEach((image) => { image.loading = 'eager'; });
+      snapshotHost.appendChild(node);
+      document.body.appendChild(snapshotHost);
 
       await document.fonts.ready;
       const { getFontEmbedCSS, toSvg } = await import('html-to-image');
@@ -419,23 +470,19 @@ export default function Home() {
       const { width, height } = node.getBoundingClientRect();
       const outputWidth = 1200;
       const outputHeight = Math.ceil(height * outputWidth / width);
-      if (summary === 'auction') {
-        const images = [...node.querySelectorAll('img')];
-        await Promise.all(
-          images.map((image) => {
-            if (image.complete) return Promise.resolve();
-            return Promise.race([
-              image.decode().catch(() => undefined),
-              new Promise<void>((resolve) => window.setTimeout(resolve, 2_000)),
-            ]);
-          }),
-        );
-        await new Promise<void>((resolve) =>
-          requestAnimationFrame(() =>
-            requestAnimationFrame(() => resolve()),
-          ),
-        );
-      }
+      const images = [...node.querySelectorAll('img')];
+      await Promise.all(
+        images.map((image) => {
+          if (image.complete) return Promise.resolve();
+          return Promise.race([
+            image.decode().catch(() => undefined),
+            new Promise<void>((resolve) => window.setTimeout(resolve, 2_000)),
+          ]);
+        }),
+      );
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
 
       const fontAttribute = 'data-summary-export-font-size';
       const elements = [node, ...node.querySelectorAll<HTMLElement | SVGElement>('*')];
@@ -510,9 +557,7 @@ export default function Home() {
       console.error('No se pudo descargar el resumen:', error);
       setDownloadError('No se pudo descargar la imagen. Inténtalo nuevamente.');
     } finally {
-      if (previousSlide !== downloadSlide) {
-        setActivePresentationSlide(previousSlide);
-      }
+      snapshotHost?.remove();
       setDownloadingSummary(null);
     }
   };
@@ -563,6 +608,11 @@ export default function Home() {
     selectedCertificate.amountUsd,
     selectedRegistrationOption.rate,
     selectedRegistrationOption.discount,
+  );
+  const registrationFeeBeforeDiscount = calculateRegistrationUsd(
+    selectedCertificate.amountUsd,
+    selectedRegistrationOption.rate,
+    0,
   );
   const monthlyPaymentTermMonths =
     selectedProgram === 'c4'
@@ -1108,14 +1158,15 @@ export default function Home() {
                     </div>
                   </div>
 
-                  <div className="mt-2 flex items-center justify-between gap-3 border-t border-sky-200 pt-2">
-                    <Label
-                      htmlFor="registrationOption"
-                      className="text-xs font-bold text-slate-900"
-                    >
-                      Inscripción
-                    </Label>
-                    <select
+                  <div className={`border-t border-sky-200 ${selectedProgram === 'c9' ? 'mt-1 grid grid-cols-2 gap-2 pt-0.5' : 'mt-2 flex items-center justify-between gap-3 pt-2'}`}>
+                    <div className={selectedProgram === 'c9' ? 'min-w-0' : 'contents'}>
+                      <Label
+                        htmlFor="registrationOption"
+                        className={`text-xs font-bold text-slate-900 ${selectedProgram === 'c9' ? 'mb-0.5 block' : ''}`}
+                      >
+                        Inscripción
+                      </Label>
+                      <select
                       id="registrationOption"
                       name="registrationOption"
                       value={registrationOption}
@@ -1124,18 +1175,36 @@ export default function Home() {
                           event.target.value as RegistrationOptionValue,
                         )
                       }
-                      className="h-8 min-w-[9.5rem] rounded-lg border border-slate-300 bg-white px-2 text-sm font-bold text-slate-950 outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15"
+                      className={`h-8 rounded-lg border border-slate-300 bg-white px-2 text-sm font-bold text-slate-950 outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15 ${selectedProgram === 'c9' ? 'w-full min-w-0' : 'min-w-[9.5rem]'}`}
                     >
                       {REGISTRATION_OPTIONS.map((option) => (
                         <option key={option.value} value={option.value}>
                           {option.label}
                         </option>
                       ))}
-                    </select>
+                      </select>
+                    </div>
+                    {selectedProgram === 'c9' && (
+                      <div className="min-w-0">
+                        <Label htmlFor="showRemateProbability" className="mb-0.5 block whitespace-nowrap text-xs font-bold text-slate-900">
+                          T. Probabilidades
+                        </Label>
+                        <select
+                          id="showRemateProbability"
+                          name="showRemateProbability"
+                          value={showRemateProbability ? 'yes' : 'no'}
+                          onChange={(event) => setShowRemateProbability(event.target.value === 'yes')}
+                          className="h-8 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm font-bold text-slate-950 outline-none transition focus:border-primary focus:ring-3 focus:ring-primary/15"
+                        >
+                          <option value="no">NO</option>
+                          <option value="yes">SÍ</option>
+                        </select>
+                      </div>
+                    )}
                   </div>
 
                   {selectedProgram === 'c9' && (
-                    <fieldset className="mt-2 border-t border-sky-200 pt-1.5">
+                    <fieldset className="border-t border-sky-200 pt-1.5">
                       <legend className="mb-1 text-xs font-bold text-slate-900">
                         ADM.
                       </legend>
@@ -1330,6 +1399,24 @@ export default function Home() {
               )}
               </div>
 
+              <div
+                ref={presentationViewerRef}
+                className={isPresentationFullscreen
+                  ? 'presentation-viewer-fullscreen fixed inset-0 z-50 grid content-start gap-3 overflow-y-auto overscroll-contain bg-slate-100 p-3 sm:p-5'
+                  : 'grid gap-3 lg:col-span-2'}
+              >
+              <div className={isPresentationFullscreen ? 'sticky top-0 z-20 flex justify-end bg-slate-100/90 py-1 backdrop-blur' : 'flex justify-end'}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={togglePresentationFullscreen}
+                  aria-label={isPresentationFullscreen ? 'Salir de pantalla completa' : 'Ver lámina en pantalla completa'}
+                  className="border-sky-200 bg-white text-xs text-primary hover:bg-sky-50"
+                >
+                  {isPresentationFullscreen ? <Minimize2 className="size-4" aria-hidden="true" /> : <Maximize2 className="size-4" aria-hidden="true" />}
+                  {isPresentationFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+                </Button>
+              </div>
               <nav
                 aria-label="Vistas del simulador"
                 className="min-w-0 rounded-2xl border border-sky-200/90 bg-white p-1.5 shadow-[0_8px_22px_rgb(15_73_122/8%)] lg:col-span-2"
@@ -1399,7 +1486,7 @@ export default function Home() {
                     aria-labelledby={`presentation-tab-${slide.id}`}
                     onTouchStart={handlePresentationTouchStart}
                     onTouchEnd={handlePresentationTouchEnd}
-                    className="mx-auto w-full max-w-[46rem] touch-pan-y overflow-hidden rounded-2xl border border-sky-200/80 bg-white shadow-[0_10px_28px_rgb(15_73_122/12%)] lg:col-span-2"
+                    className="presentation-slide mx-auto w-full max-w-[46rem] touch-pan-y overflow-hidden rounded-2xl border border-sky-200/80 bg-white shadow-[0_10px_28px_rgb(15_73_122/12%)] lg:col-span-2"
                   >
                     <Image
                       src={imageSlide.src}
@@ -1407,7 +1494,7 @@ export default function Home() {
                       width={imageSlide.width}
                       height={imageSlide.height}
                       priority={activePresentationSlide === 0}
-                      sizes="(min-width: 1024px) 736px, calc(100vw - 24px)"
+                      sizes="(any-pointer: coarse) 100vw, (min-width: 1024px) 736px, calc(100vw - 24px)"
                       className="h-auto w-full object-contain"
                     />
                   </figure>
@@ -1421,7 +1508,7 @@ export default function Home() {
                 aria-hidden={activePresentationSlide !== 3}
                 onTouchStart={handlePresentationTouchStart}
                 onTouchEnd={handlePresentationTouchEnd}
-                className={`${activePresentationSlide === 3 ? '' : 'hidden'} mx-auto w-full max-w-[46rem] min-w-0 touch-pan-y overflow-hidden border border-sky-200/80 bg-white shadow-[0_8px_22px_rgb(15_73_122/12%)] lg:col-span-2`}
+                className={`${activePresentationSlide === 3 ? '' : 'hidden'} presentation-slide mx-auto w-full max-w-[46rem] min-w-0 touch-pan-y overflow-hidden border border-sky-200/80 bg-white shadow-[0_8px_22px_rgb(15_73_122/12%)] lg:col-span-2`}
                 aria-labelledby="certificateSummaryTitle"
                 style={{
                   containerType: 'inline-size',
@@ -1509,18 +1596,21 @@ export default function Home() {
                       </dt>
                     </div>
                     <dd className="flex shrink-0 -translate-x-[1cqw] flex-col items-end text-right text-[5.5cqw] font-extrabold leading-none tracking-tight text-slate-950 tabular-nums">
-                      <span className="whitespace-nowrap">
-                        {formatUsd(registrationFee)}
-                      </span>
+                      {selectedRegistrationOption.discount > 0 ? (
+                        <span className="flex items-baseline justify-end gap-[1.2cqw] whitespace-nowrap">
+                          <span className="text-[3.5cqw] font-semibold text-slate-500 line-through decoration-[0.12em]">
+                            {formatUsd(registrationFeeBeforeDiscount)}
+                          </span>
+                          <span>{formatUsd(registrationFee)}</span>
+                        </span>
+                      ) : (
+                        <span className="whitespace-nowrap">{formatUsd(registrationFee)}</span>
+                      )}
                       <span className="mt-[1cqw] inline-flex items-center gap-[1.2cqw] whitespace-nowrap text-[3.5cqw] font-medium leading-none text-slate-500">
                         {selectedRegistrationOption.discount > 0 ? (
                           <>
-                            <span className="line-through decoration-[0.18em]">
-                              (4% + IGV)
-                            </span>
-                            <strong className="font-extrabold text-rose-600">
-                              −20%
-                            </strong>
+                            <span>(4% + IGV)</span>
+                            <strong className="font-extrabold text-rose-600">−20%</strong>
                           </>
                         ) : (
                           `(${selectedRegistrationOption.label} + IGV)`
@@ -1653,13 +1743,15 @@ export default function Home() {
                 aria-hidden={activePresentationSlide !== 4}
                 onTouchStart={handlePresentationTouchStart}
                 onTouchEnd={handlePresentationTouchEnd}
-                className={`${activePresentationSlide === 4 ? '' : 'hidden'} mx-auto w-full max-w-[46rem] min-w-0 touch-pan-y lg:col-span-2`}
+                className={`${activePresentationSlide === 4 ? '' : 'hidden'} presentation-slide mx-auto w-full max-w-[46rem] min-w-0 touch-pan-y lg:col-span-2`}
               >
                   <AuctionSimulationSection
                     advisorName={advisorName}
                     advisorPhone={advisorPhone}
                     proposalDate={proposalDate}
                     auctionMonth={auctionMonth}
+                    auctionAssemblyMonth={groupProgress + auctionMonth - 1}
+                    showRemateProbability={showRemateProbability}
                     onMonthChange={updateAuctionMonth}
                     auctionPayments={auctionPayments}
                     onPaymentsChange={updateAuctionPayments}
@@ -1691,6 +1783,8 @@ export default function Home() {
                     showProrationOption={selectedProgram !== 'c4'}
                     isDirectPlan={selectedProgram === 'c4'}
                   />
+              </div>
+
               </div>
 
               <section

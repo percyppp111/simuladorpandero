@@ -11,7 +11,7 @@ import {
   Zap,
 } from 'lucide-react';
 
-import { MIN_SIMULATOR_VALUE } from '@/lib/simulator';
+import { getRemateProbability, MIN_SIMULATOR_VALUE } from '@/lib/simulator';
 
 const AUCTION_MONTH_OPTIONS = Array.from(
   { length: 23 },
@@ -27,6 +27,8 @@ type AuctionSimulationSectionProps = {
   advisorPhone: string;
   proposalDate: string;
   auctionMonth: number;
+  auctionAssemblyMonth: number;
+  showRemateProbability: boolean;
   onMonthChange: (month: number) => void;
   auctionPayments: number;
   onPaymentsChange: (payments: number) => void;
@@ -50,6 +52,8 @@ export function AuctionSimulationSection({
   advisorPhone,
   proposalDate,
   auctionMonth,
+  auctionAssemblyMonth,
+  showRemateProbability,
   onMonthChange,
   auctionPayments,
   onPaymentsChange,
@@ -68,6 +72,8 @@ export function AuctionSimulationSection({
   isDirectPlan = false,
 }: AuctionSimulationSectionProps) {
   const [showProration, setShowProration] = useState(false);
+  const showProbability = !isDirectPlan && showRemateProbability;
+  const remateProbability = getRemateProbability(auctionAssemblyMonth, auctionPayments);
   const monthOptions = fixedAuctionTotal
     ? AUCTION_MONTH_OPTIONS.filter((month) => {
         const payments = fixedAuctionTotal - month;
@@ -278,14 +284,14 @@ export function AuctionSimulationSection({
           </div>
           <section
             aria-labelledby="auctionCapitalTitle"
-            className={`flex flex-col justify-center rounded-[3.2cqw] border-2 border-cyan-400 bg-gradient-to-br from-[#f2fbff] to-[#cfe8fb] py-[1.8cqw] text-center shadow-[0_5px_8px_#00bfff20] ${isDirectPlan ? 'px-[1.4cqw]' : 'px-[2.2cqw]'}`}
+            className={`flex flex-col rounded-[3.2cqw] border-2 border-cyan-400 bg-gradient-to-br from-[#f2fbff] to-[#cfe8fb] text-center shadow-[0_5px_8px_#00bfff20] ${isDirectPlan ? 'justify-center px-[1.4cqw] py-[1.8cqw]' : showProbability ? 'justify-center px-[2.2cqw] py-[1.1cqw]' : 'justify-start px-[2.2cqw] py-[1.1cqw]'}`}
           >
-            <div className={`flex items-center justify-center border-b-2 border-cyan-400 pb-[1cqw] ${isDirectPlan ? 'gap-[0.8cqw]' : 'gap-[1.4cqw]'}`}>
-              <span className={`flex shrink-0 items-center justify-center rounded-full border border-white bg-sky-100 text-[#034aff] ${isDirectPlan ? 'size-[8.2cqw]' : 'size-[9.5cqw]'}`}>
+            <div className={`flex items-center justify-center border-b-2 border-cyan-400 ${isDirectPlan ? 'gap-[0.8cqw] pb-[1cqw]' : 'gap-[1.1cqw] pb-[0.6cqw]'}`}>
+              <span className={`flex shrink-0 items-center justify-center rounded-full border border-white bg-sky-100 text-[#034aff] ${isDirectPlan ? 'size-[8.2cqw]' : 'size-[8.5cqw]'}`}>
                 <svg
                   aria-hidden="true"
                   viewBox="0 0 32 36"
-                  className={isDirectPlan ? 'size-[5.2cqw]' : 'size-[6cqw]'}
+                  className={isDirectPlan ? 'size-[5.2cqw]' : 'size-[5.4cqw]'}
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="2"
@@ -298,19 +304,33 @@ export function AuctionSimulationSection({
               </span>
               <h3
                 id="auctionCapitalTitle"
-                className={`min-w-0 whitespace-nowrap font-extrabold text-black ${isDirectPlan ? 'text-[3.2cqw] tracking-[-0.055em]' : 'text-[3.9cqw] tracking-[-0.045em]'}`}
+                className={`min-w-0 whitespace-nowrap font-extrabold text-black ${isDirectPlan ? 'text-[3.2cqw] tracking-[-0.055em]' : 'text-[3.55cqw] tracking-[-0.045em]'}`}
               >
                 {isDirectPlan ? 'Adelanto de cuotas' : 'Capital de Remate'}
               </h3>
             </div>
             <strong
-              className={`mt-[1.4cqw] block whitespace-nowrap font-extrabold leading-tight tracking-[-0.045em] text-[#003dce] ${auctionAmountUsd.length > 9 ? 'text-[6cqw]' : 'text-[7.3cqw]'}`}
+              className={`block whitespace-nowrap font-extrabold leading-tight tracking-[-0.045em] text-[#003dce] ${isDirectPlan ? 'mt-[1.4cqw]' : showProbability ? 'mt-[0.8cqw]' : 'mt-auto'} ${auctionAmountUsd.length > 9 ? (isDirectPlan ? 'text-[6cqw]' : 'text-[5.6cqw]') : (isDirectPlan ? 'text-[7.3cqw]' : 'text-[6.6cqw]')}`}
             >
               {auctionAmountUsd}
             </strong>
-            <span className="block whitespace-nowrap text-[4.8cqw] font-semibold leading-tight tracking-[-0.03em] text-[#333554]">
+            <span className={`block whitespace-nowrap font-semibold leading-tight tracking-[-0.03em] text-[#333554] ${isDirectPlan ? 'text-[4.8cqw]' : 'text-[4.3cqw]'} ${!isDirectPlan && !showProbability ? 'mb-auto' : ''}`}>
               {auctionAmountPen}
             </span>
+            {showProbability && (
+              <span
+                className="mt-[0.8cqw] flex items-center justify-center gap-[0.7cqw] whitespace-nowrap text-[2.35cqw] font-semibold leading-none text-[#333554]"
+                title="Probabilidad referencial. No garantiza la adjudicación"
+                aria-label={`Probabilidad referencial: ${remateProbability.level}, ${remateProbability.range}. No garantiza la adjudicación`}
+              >
+                <span
+                  className="size-[1.65cqw] shrink-0 rounded-full"
+                  style={{ backgroundColor: remateProbability.color, boxShadow: `0 0 0.8cqw ${remateProbability.color}80` }}
+                  aria-hidden="true"
+                />
+                {remateProbability.level} · {remateProbability.range}
+              </span>
+            )}
           </section>
         </div>
 
