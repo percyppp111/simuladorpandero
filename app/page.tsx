@@ -208,6 +208,7 @@ function TimelineSegmentLabel({
   const containerRef = useRef<HTMLSpanElement>(null);
   const fullLabelRef = useRef<HTMLSpanElement>(null);
   const numberRef = useRef<HTMLElement>(null);
+  const lastReportedDisplayRef = useRef<TimelineSegmentDisplay | null>(null);
   const [display, setDisplay] = useState<TimelineSegmentDisplay>('hidden');
 
   useLayoutEffect(() => {
@@ -227,6 +228,8 @@ function TimelineSegmentLabel({
             ? 'number'
             : 'hidden';
 
+      if (lastReportedDisplayRef.current === nextDisplay) return;
+      lastReportedDisplayRef.current = nextDisplay;
       setDisplay((current) =>
         current === nextDisplay ? current : nextDisplay,
       );
@@ -336,19 +339,6 @@ export default function Home() {
     advanced: 'hidden',
   });
   const c4AuctionTarget = getC4AuctionTarget(groupProgress);
-
-  useEffect(() => {
-    if (selectedProgram !== 'c4') return;
-
-    const target = getC4AuctionTarget(groupProgress);
-    const nextAuctionMonth = clampTimelineValue(
-      auctionMonth,
-      MIN_SIMULATOR_VALUE,
-      Math.min(TIMELINE_AUCTION_MONTH_MAX, target - MIN_SIMULATOR_VALUE),
-    );
-    setAuctionMonth(nextAuctionMonth);
-    setAuctionPayments(target - nextAuctionMonth);
-  }, [selectedProgram]);
 
   const updateAdvisor = (name: string) => {
     const advisor = ADVISORS.find((item) => item.name === name);
