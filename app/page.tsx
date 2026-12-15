@@ -1612,8 +1612,13 @@ export default function Home() {
                       <span className="flex size-[8cqw] shrink-0 items-center justify-center rounded-[3.2cqw] bg-sky-50 text-primary">
                         <ReceiptText className="size-[5cqw]" aria-hidden="true" />
                       </span>
-                      <dt className="text-[4cqw] font-medium leading-tight text-slate-950">
-                        Cuota de inscripción
+                      <dt className="text-[4cqw] font-bold leading-tight text-slate-950">
+                        <span className="block">Cuota de inscripción</span>
+                        <span className="block whitespace-nowrap text-[2.8cqw] font-medium text-slate-500">
+                          {(showRegistrationDiscount && selectedProgram === 'c9') || selectedRegistrationOption.discount > 0
+                            ? 'Pago único'
+                            : `${selectedRegistrationOption.label} + IGV · Pago único`}
+                        </span>
                       </dt>
                     </div>
                     <dd className="flex shrink-0 -translate-x-[1cqw] flex-col items-end text-right text-[5.5cqw] font-extrabold leading-none tracking-tight text-slate-950 tabular-nums">
@@ -1643,16 +1648,12 @@ export default function Home() {
                           ) : (
                             <span className="whitespace-nowrap">{formatUsd(registrationFee)}</span>
                           )}
-                          <span className="mt-[1cqw] inline-flex items-center gap-[1.2cqw] whitespace-nowrap text-[3.5cqw] font-medium leading-none text-slate-500">
-                            {selectedRegistrationOption.discount > 0 ? (
-                              <>
-                                <span>(4% + IGV)</span>
-                                <strong className="font-extrabold text-rose-600">−20%</strong>
-                              </>
-                            ) : (
-                              `(${selectedRegistrationOption.label} + IGV)`
-                            )}
-                          </span>
+                          {selectedRegistrationOption.discount > 0 && (
+                            <span className="mt-[1cqw] inline-flex items-center gap-[1.2cqw] whitespace-nowrap text-[3.5cqw] font-medium leading-none text-slate-500">
+                              <span>(4% + IGV)</span>
+                              <strong className="font-extrabold text-rose-600">−20%</strong>
+                            </span>
+                          )}
                         </>
                       )}
                     </dd>
@@ -1662,10 +1663,10 @@ export default function Home() {
                       <span className="flex size-[8cqw] shrink-0 items-center justify-center rounded-[3.2cqw] bg-sky-50 text-primary">
                         <CalendarDays className="size-[5cqw]" aria-hidden="true" />
                       </span>
-                      <dt className="text-[4cqw] font-medium leading-tight text-slate-950">
+                      <dt className="text-[4cqw] font-bold leading-tight text-slate-950">
                         <span className="block">Cuota mensual</span>
-                        <span className="block whitespace-nowrap text-[2.8cqw] font-semibold text-slate-500">
-                          Incluye Administración anual de <strong className="font-extrabold text-slate-950">{annualAdministrationPercent}%</strong>
+                        <span className="block whitespace-nowrap text-[2.8cqw] font-medium text-slate-500">
+                          Incluye adm. anual de <strong className="font-semibold">{annualAdministrationPercent}%</strong>
                         </span>
                       </dt>
                     </div>
@@ -1683,8 +1684,8 @@ export default function Home() {
                       <span className="flex size-[8cqw] shrink-0 items-center justify-center rounded-[3.2cqw] bg-sky-50 text-primary">
                         <Clock3 className="size-[5cqw]" aria-hidden="true" />
                       </span>
-                      <dt className="text-[4cqw] font-medium leading-tight text-slate-950">
-                        Plazo
+                      <dt className="text-[4cqw] font-bold leading-tight text-slate-950">
+                        Plazo del plan
                       </dt>
                     </div>
                     <dd className="-translate-x-[1cqw] whitespace-nowrap text-[5.5cqw] font-extrabold leading-none tracking-tight text-slate-950 tabular-nums">
