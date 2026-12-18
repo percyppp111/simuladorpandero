@@ -43,6 +43,9 @@
 - Resumen de financiamiento con importes USD/PEN, datos del asesor/cliente y fecha local de Lima.
 - La cuota mensual de la lámina indica la administración anual equivalente: 3.6% o 4.2% en C9 y 5.0% en C4.
 - Simulación de remate con mes, cuotas adelantadas, capital, cuotas pagadas/restantes y dos alternativas de continuidad para C9.
+- C9 permite elegir bajo Datos de la propuesta entre el formato actual de Proyección de remate (predeterminado) y el formato clásico de Remate y Últimas Cuotas; la descarga PNG usa el formato visible y ambos comparten los cálculos.
+- El Formato 1 de C9 muestra `ZonaRemate` (SVG dinámico de 1120 × 460) en lugar de las tres tarjetas de mes, cuotas y monto. Sus selectores siguen superpuestos y operables; la exportación incrusta los PNG del bloque antes de rasterizar el SVG.
+- En `ZonaRemate`, los LED muestran una proporción simbólica del mes sobre 24 y de cuotas sobre 30 (lleno desde 30), y el auto tiene un halo SVG detrás; ambos efectos se exportan en el PNG.
 - C4 se presenta como `Pandero YA | Plan Directo`, con 24 cuotas para adjudicación directa y sin opción de prorrateo.
 - Línea de tiempo responsive con segmentos de avance, pagadas, restantes y adelantadas. Admite arrastre con puntero y flechas del teclado.
 - Descarga en PNG de las láminas de financiamiento y remate. La captura conserva fuentes y tamaños fraccionarios y escala a 1200 px de ancho.

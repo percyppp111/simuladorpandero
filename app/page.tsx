@@ -24,6 +24,7 @@ import {
   FileText,
   Landmark,
   LoaderCircle,
+  MessageCircle,
   Phone,
   ReceiptText,
   Trash2,
@@ -120,8 +121,8 @@ const PRESENTATION_SLIDES = [
     image: {
       src: '/assets/pandero-certificados.png',
       alt: 'Tabla promocional de certificados y cuotas para auto seminuevo',
-      width: 1087,
-      height: 1446,
+      width: 1086,
+      height: 1448,
     },
   },
   {
@@ -316,6 +317,7 @@ function TimelineSegmentLabel({
 
 export default function Home() {
   const [selectedProgram, setSelectedProgram] = useState<ProgramId>('c9');
+  const [auctionFormat, setAuctionFormat] = useState<1 | 2>(1);
   const [certificateId, setCertificateId] = useState(CERTIFICATES[0].id);
   const [administrationRate, setAdministrationRate] = useState(0.18);
   const [registrationOption, setRegistrationOption] =
@@ -450,6 +452,30 @@ export default function Home() {
           else option.removeAttribute('selected');
         });
       });
+      if (summary === 'auction') {
+        node.querySelectorAll('[data-auction-export-hide]').forEach((element) => element.remove());
+        node.querySelectorAll<HTMLElement>('[data-auction-export-value]').forEach((value) => {
+          value.classList.remove('hidden');
+          value.parentElement?.querySelector('select')?.remove();
+          value.parentElement?.querySelector('svg')?.remove();
+        });
+        if (auctionFormat === 1 && selectedProgram !== 'c4') {
+          await Promise.all([...node.querySelectorAll<SVGImageElement>('svg image')].map(async (image) => {
+            const href = image.getAttribute('href');
+            if (!href?.startsWith('/assets/remate/')) return;
+            const response = await fetch(href);
+            if (!response.ok) throw new Error(`No se pudo cargar ${href}`);
+            const blob = await response.blob();
+            const dataUrl = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Imagen inválida'));
+              reader.onerror = () => reject(reader.error);
+              reader.readAsDataURL(blob);
+            });
+            image.setAttribute('href', dataUrl);
+          }));
+        }
+      }
       node.removeAttribute('id');
       node.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
       snapshotHost = document.createElement('div');
@@ -608,6 +634,7 @@ export default function Home() {
     selectedRegistrationOption.rate,
     selectedRegistrationOption.discount,
   );
+  const compactRegistrationComparison = formatUsd(registrationFee).length >= 9;
   const registrationFeeBeforeDiscount = calculateRegistrationUsd(
     selectedCertificate.amountUsd,
     selectedRegistrationOption.rate,
@@ -1384,6 +1411,25 @@ export default function Home() {
                 </div>
               </section>
 
+              {selectedProgram === 'c9' && (
+                <fieldset className="rounded-2xl border border-sky-200/90 bg-white p-3 shadow-[0_8px_22px_rgb(15_73_122/10%)]">
+                  <legend className="px-1 text-sm font-semibold text-slate-900">Formato de proyección de remate</legend>
+                  <div className="grid grid-cols-2 gap-2">
+                    {([1, 2] as const).map((format) => (
+                      <button
+                        key={format}
+                        type="button"
+                        aria-pressed={auctionFormat === format}
+                        onClick={() => setAuctionFormat(format)}
+                        className={`h-9 rounded-lg border text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${auctionFormat === format ? 'border-blue-600 bg-blue-600 text-white' : 'border-sky-200 bg-sky-50 text-blue-700 hover:bg-sky-100'}`}
+                      >
+                        Formato {format}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
+
               <div className="grid grid-cols-2 gap-2 lg:mt-auto">
                 <Button
                   type="button"
@@ -1540,39 +1586,43 @@ export default function Home() {
                   <div className="grid grid-cols-[0.9fr_1.2fr_0.9fr] items-center gap-[1.6cqw]">
                     <div className="relative min-w-0 pl-[3cqw]">
                       <span className="absolute inset-y-0 left-0 w-[0.75cqw] rounded-full bg-[#12b9e9]" aria-hidden="true" />
-                      <strong className="block whitespace-nowrap text-[2.8cqw] font-extrabold leading-none tracking-[-0.025em] text-slate-950">
+                      <strong className="block whitespace-nowrap text-[2.7cqw] font-semibold leading-none tracking-[-0.025em] text-slate-950">
                         {advisorName || '—'}
                       </strong>
-                      <span className="mt-[0.6cqw] block whitespace-nowrap text-[2.8cqw] font-extrabold leading-none text-slate-950">
+                      <span className="mt-[0.6cqw] flex items-center gap-[0.6cqw] whitespace-nowrap text-[2.7cqw] font-semibold leading-none text-slate-950">
+                        <span className="relative inline-flex size-[2.3cqw] shrink-0 items-center justify-center text-[#16a34a]" aria-hidden="true">
+                          <MessageCircle className="size-full" strokeWidth={2.2} />
+                          <Phone className="absolute size-[1.05cqw]" strokeWidth={2.5} />
+                        </span>
                         {advisorPhone || '—'}
                       </span>
                     </div>
-                    <div className="flex min-h-[7.4cqw] items-center gap-[1.8cqw] border-l border-[#0875e6] pl-[3.5cqw]">
-                      <CalendarDays className="size-[5.2cqw] shrink-0 text-[#0875e6]" aria-hidden="true" />
-                      <span className="text-[2.1cqw] font-extrabold leading-[1.05] tracking-[-0.025em] text-slate-950">
+                    <div className="flex min-h-[7.4cqw] items-center gap-[1.8cqw] pl-[1cqw]">
+                      <CalendarDays className="size-[4.2cqw] shrink-0 text-[#0875e6]" aria-hidden="true" />
+                      <span className="text-[2.5cqw] font-medium leading-[1.05] tracking-[-0.025em] text-slate-950">
                         Fecha:
-                        <strong className="mt-[0.35cqw] block whitespace-nowrap text-[2.8cqw] font-extrabold leading-none">{proposalDate}</strong>
+                        <strong className="mt-[0.35cqw] block whitespace-nowrap text-[2.25cqw] font-medium leading-none">{proposalDate}</strong>
                       </span>
                     </div>
                     <div className="relative h-[9.4cqw] w-full">
-                      <Image src="/assets/pandero-auto-logo.png" alt="Pandero AUTO" fill sizes="128px" className="object-contain object-right" />
+                      <Image src="/assets/pandero-auto-logo.png" alt="Pandero AUTO" fill sizes="128px" className="origin-right scale-90 object-contain object-right" />
                     </div>
                   </div>
 
-                  <div className="mt-[1.6cqw] inline-flex w-[60cqw] max-w-full items-center rounded-full bg-[linear-gradient(100deg,#0aa5e9_0%,#0754d8_100%)] px-[2.7cqw] py-[1.1cqw] text-[2.8cqw] leading-none tracking-[-0.02em] text-white shadow-sm">
-                    <span className="mr-[1cqw] whitespace-nowrap font-normal">Cotización para:</span>
-                    <strong className="truncate font-extrabold">{clientName || '—'}</strong>
+                  <div className="mt-[1.6cqw] flex w-full items-center rounded-full bg-[linear-gradient(100deg,#0aa5e9_0%,#0754d8_100%)] px-[2.7cqw] py-[1.1cqw] text-[2.8cqw] leading-none tracking-[-0.02em] text-white shadow-sm">
+                    <span className="mr-[1cqw] whitespace-nowrap font-normal">Propuesta para:</span>
+                    <strong className="truncate text-[3cqw] font-semibold">{clientName || '—'}</strong>
                   </div>
 
                   <div className="mt-[2.6cqw] grid grid-cols-2 items-end">
                     <div className="min-w-0 pb-[1cqw] pl-[1.6cqw]">
-                      <h2 id="certificateSummaryTitle" className="text-[6.3cqw] font-extrabold leading-[0.94] tracking-[-0.04em] text-slate-950">
+                      <h2 id="certificateSummaryTitle" className="text-[5.2cqw] font-bold leading-[0.94] tracking-[-0.04em] text-slate-950">
                         Plan de<br />Financiamiento
                       </h2>
                       <span className="mt-[1.2cqw] block whitespace-nowrap text-[3cqw] font-medium leading-none text-slate-500">
                         Vehículos nuevos y seminuevos
                       </span>
-                      <span className="mt-[2cqw] block h-[0.8cqw] w-[15cqw] rounded-full bg-[#086bff]" aria-hidden="true" />
+                      <span className="mt-[2cqw] block h-[0.6cqw] w-[15cqw] rounded-full bg-[#086bff]" aria-hidden="true" />
                     </div>
                     <div className="relative h-[20cqw]">
                       <span className="absolute right-0 top-[-1cqw] h-[20cqw] w-[30cqw] rounded-t-full bg-[linear-gradient(135deg,#b4e4ff_0%,#edf8ff_75%,#ffffff_100%)]" aria-hidden="true" />
@@ -1587,53 +1637,48 @@ export default function Home() {
                 </div>
 
                 <dl className="px-[4.5cqw] pb-[6cqw]" style={{ containerType: 'inline-size' }}>
-                  <div className="grid grid-cols-[15%_39%_46%] items-center rounded-[5.5cqw] border-2 border-sky-400 bg-gradient-to-r from-sky-50 to-blue-50/90 px-[3.8cqw] py-[3.2cqw] shadow-[0_5px_14px_rgb(14_165_233/22%)]">
-                    <span className="relative flex size-[11cqw] items-center justify-center text-sky-600">
-                      <FileText className="size-[10cqw]" aria-hidden="true" />
-                      <span className="absolute bottom-[-0.5cqw] right-[-0.5cqw] flex size-[5cqw] items-center justify-center rounded-full bg-sky-600 text-white">
-                        <DollarSign className="size-[3.5cqw]" aria-hidden="true" />
+                  <div className="grid grid-cols-[12%_44%_44%] items-center rounded-[5.5cqw] border-2 border-sky-400 bg-gradient-to-r from-sky-50 to-blue-50/90 px-[3.8cqw] py-[3.1cqw] shadow-[0_5px_14px_rgb(14_165_233/14%)]">
+                    <span className="relative flex size-[8cqw] items-center justify-center text-sky-600">
+                      <FileText className="size-[6.8cqw]" aria-hidden="true" />
+                      <span className="absolute bottom-[-0.5cqw] right-[-0.5cqw] flex size-[3.4cqw] items-center justify-center rounded-full bg-sky-600 text-white">
+                        <DollarSign className="size-[2.4cqw]" aria-hidden="true" />
                       </span>
                     </span>
-                    <dt className="border-l border-sky-500 pl-[3cqw]">
-                      <strong className="block whitespace-nowrap text-[5.2cqw] font-extrabold leading-none text-slate-950">Certificado</strong>
-                      <span className="mt-[1.4cqw] block text-[4cqw] font-medium leading-[1.08] text-slate-500">Monto de<br />financiamiento</span>
+                    <dt className="pl-[1cqw]">
+                      <strong className="block whitespace-nowrap text-[5.4cqw] font-bold leading-none text-slate-950">Certificado</strong>
+                      <span className="mt-[1.4cqw] block whitespace-nowrap text-[4cqw] font-medium leading-[1.08] text-slate-500">Monto a financiar</span>
                     </dt>
-                    <dd className="border-l border-sky-500 pl-[3.5cqw] text-right tabular-nums">
-                      <span className="block whitespace-nowrap text-[6.7cqw] font-extrabold leading-none tracking-tight text-[#0867ec]" style={{ fontSize: formatUsd(selectedCertificate.amountUsd).length > 10 ? '6cqw' : undefined }}>
+                    <dd className="pl-[1cqw] text-right tabular-nums">
+                      <span className="block whitespace-nowrap text-[6.4cqw] font-extrabold leading-none tracking-tight text-[#0867ec]" style={{ fontSize: formatUsd(selectedCertificate.amountUsd).length > 10 ? '6cqw' : undefined }}>
                         {formatUsd(selectedCertificate.amountUsd)}
                       </span>
-                      <span className="mt-[1.5cqw] block whitespace-nowrap text-[4.4cqw] font-semibold leading-none text-slate-600">
+                      <span className="mt-[1.5cqw] block whitespace-nowrap text-[3.5cqw] font-medium leading-none text-slate-600">
                         {formatPen(toPen(selectedCertificate.amountUsd))}
                       </span>
                     </dd>
                   </div>
-                  <div className="mt-[2.2cqw] flex items-center justify-between gap-[2.5cqw] border-b border-sky-100 px-[1.5cqw] py-[1.4cqw]">
-                    <div className="flex min-w-0 items-center gap-[4.2cqw]">
-                      <span className="flex size-[8cqw] shrink-0 items-center justify-center rounded-[3.2cqw] bg-sky-50 text-primary">
-                        <ReceiptText className="size-[5cqw]" aria-hidden="true" />
+                  <div className="mt-[2.2cqw] grid grid-cols-[12%_44%_44%] items-center border-x-2 border-b border-x-transparent border-b-sky-100 px-[3.8cqw] py-[1.4cqw]">
+                    <span className="flex size-[8cqw] items-center justify-center rounded-[3.2cqw] bg-sky-50 text-primary">
+                      <ReceiptText className="size-[5cqw]" aria-hidden="true" />
+                    </span>
+                    <dt className="min-w-0 pl-[1cqw] text-[4cqw] font-semibold leading-tight text-slate-950">
+                      <span className="block">Cuota de inscripción</span>
+                      <span className="block whitespace-nowrap text-[2.8cqw] font-medium text-slate-500">
+                        {`${selectedRegistrationOption.discount > 0 ? '4%' : selectedRegistrationOption.label} + IGV · Pago único`}
                       </span>
-                      <dt className="text-[4cqw] font-bold leading-tight text-slate-950">
-                        <span className="block">Cuota de inscripción</span>
-                        <span className="block whitespace-nowrap text-[2.8cqw] font-medium text-slate-500">
-                          {(showRegistrationDiscount && selectedProgram === 'c9') || selectedRegistrationOption.discount > 0
-                            ? 'Pago único'
-                            : `${selectedRegistrationOption.label} + IGV · Pago único`}
-                        </span>
-                      </dt>
-                    </div>
-                    <dd className="flex shrink-0 -translate-x-[1cqw] flex-col items-end text-right text-[5.5cqw] font-extrabold leading-none tracking-tight text-slate-950 tabular-nums">
+                    </dt>
+                    <dd className="flex min-w-0 flex-col items-end pl-[1cqw] text-right text-[5.9cqw] font-bold leading-none tracking-tight text-slate-950 tabular-nums">
                       {showRegistrationDiscount && selectedProgram === 'c9' ? (
-                        <span className="flex items-center justify-end gap-[1cqw] whitespace-nowrap">
+                        <span className={`flex items-center justify-end whitespace-nowrap ${compactRegistrationComparison ? 'gap-[0.5cqw]' : 'gap-[1cqw]'}`}>
                           <span className="flex flex-col items-end">
-                            <span className="text-[3.8cqw] font-semibold text-slate-500 line-through decoration-red-500 decoration-[0.12em]">
+                            <span className={`${compactRegistrationComparison ? 'text-[3.1cqw]' : 'text-[3.8cqw]'} font-semibold text-slate-500 line-through decoration-red-500 decoration-[0.12em]`}>
                               {formatUsd(registrationFeeAtFivePercent)}
                             </span>
                             <span className="mt-[0.7cqw] text-[2.8cqw] font-medium text-slate-500">(5% + IGV)</span>
                           </span>
-                          <ArrowRight className="size-[3.5cqw] shrink-0 text-sky-500" aria-hidden="true" />
+                          <ArrowRight className={`${compactRegistrationComparison ? 'size-[2.8cqw]' : 'size-[3.5cqw]'} shrink-0 text-sky-500`} aria-hidden="true" />
                           <span className="flex flex-col items-end">
-                            <span>{formatUsd(registrationFee)}</span>
-                            <span className="mt-[0.7cqw] text-[2.8cqw] font-medium text-slate-500">(4% + IGV)</span>
+                            <span className={compactRegistrationComparison ? 'text-[4.6cqw]' : undefined}>{formatUsd(registrationFee)}</span>
                           </span>
                         </span>
                       ) : (
@@ -1650,27 +1695,27 @@ export default function Home() {
                           )}
                           {selectedRegistrationOption.discount > 0 && (
                             <span className="mt-[1cqw] inline-flex items-center gap-[1.2cqw] whitespace-nowrap text-[3.5cqw] font-medium leading-none text-slate-500">
-                              <span>(4% + IGV)</span>
                               <strong className="font-extrabold text-rose-600">−20%</strong>
                             </span>
                           )}
                         </>
                       )}
+                      <span className="mt-[1cqw] whitespace-nowrap text-[3.5cqw] font-medium leading-none text-slate-500">
+                        {formatPen(toPen(registrationFee))}
+                      </span>
                     </dd>
                   </div>
-                  <div className="flex items-center justify-between gap-[2.5cqw] border-b border-sky-100 px-[1.5cqw] py-[1.4cqw]">
-                    <div className="flex min-w-0 items-center gap-[4.2cqw]">
-                      <span className="flex size-[8cqw] shrink-0 items-center justify-center rounded-[3.2cqw] bg-sky-50 text-primary">
-                        <CalendarDays className="size-[5cqw]" aria-hidden="true" />
+                  <div className="grid grid-cols-[12%_44%_44%] items-center border-x-2 border-b border-x-transparent border-b-sky-100 px-[3.8cqw] py-[1.4cqw]">
+                    <span className="flex size-[8cqw] items-center justify-center rounded-[3.2cqw] bg-sky-50 text-primary">
+                      <CalendarDays className="size-[5cqw]" aria-hidden="true" />
+                    </span>
+                    <dt className="min-w-0 pl-[1cqw] text-[4cqw] font-semibold leading-tight text-slate-950">
+                      <span className="block">Cuota mensual</span>
+                      <span className="block whitespace-nowrap text-[2.5cqw] font-medium text-slate-500">
+                        Administración anual incluida: <strong className="font-bold">{annualAdministrationPercent}%</strong>
                       </span>
-                      <dt className="text-[4cqw] font-bold leading-tight text-slate-950">
-                        <span className="block">Cuota mensual</span>
-                        <span className="block whitespace-nowrap text-[2.8cqw] font-medium text-slate-500">
-                          Incluye adm. anual de <strong className="font-semibold">{annualAdministrationPercent}%</strong>
-                        </span>
-                      </dt>
-                    </div>
-                    <dd className="flex shrink-0 -translate-x-[1cqw] flex-col items-end text-right text-[5.5cqw] font-extrabold leading-none tracking-tight text-sky-600 tabular-nums">
+                    </dt>
+                    <dd className="flex min-w-0 flex-col items-end pl-[1cqw] text-right text-[5.9cqw] font-extrabold leading-none tracking-tight text-sky-600 tabular-nums">
                       <span className="whitespace-nowrap">
                         {formatUsd(monthlyPayment)}
                       </span>
@@ -1679,39 +1724,35 @@ export default function Home() {
                       </span>
                     </dd>
                   </div>
-                  <div className="flex items-center justify-between gap-[2.5cqw] border-b border-sky-100 px-[1.5cqw] py-[1.4cqw]">
-                    <div className="flex min-w-0 items-center gap-[4.2cqw]">
-                      <span className="flex size-[8cqw] shrink-0 items-center justify-center rounded-[3.2cqw] bg-sky-50 text-primary">
-                        <Clock3 className="size-[5cqw]" aria-hidden="true" />
-                      </span>
-                      <dt className="text-[4cqw] font-bold leading-tight text-slate-950">
-                        Plazo del plan
-                      </dt>
-                    </div>
-                    <dd className="-translate-x-[1cqw] whitespace-nowrap text-[5.5cqw] font-extrabold leading-none tracking-tight text-slate-950 tabular-nums">
+                  <div className="grid grid-cols-[12%_44%_44%] items-center border-x-2 border-b border-x-transparent border-b-sky-100 px-[3.8cqw] py-[1.4cqw]">
+                    <span className="flex size-[8cqw] items-center justify-center rounded-[3.2cqw] bg-sky-50 text-primary">
+                      <Clock3 className="size-[5cqw]" aria-hidden="true" />
+                    </span>
+                    <dt className="min-w-0 pl-[1cqw] text-[4cqw] font-semibold leading-tight text-slate-950">
+                      Plazo del plan
+                    </dt>
+                    <dd className="whitespace-nowrap pl-[1cqw] text-right text-[4.6cqw] font-extrabold leading-none tracking-tight text-slate-950 tabular-nums">
                       {financingSummaryTermMonths} meses
                     </dd>
                   </div>
 
-                  <div className="grid grid-cols-3 border-b border-sky-100 py-[2.2cqw]">
+                  <div className="mt-[2cqw] grid grid-cols-3 rounded-[3cqw] border border-slate-200 bg-white px-[2cqw] py-[2cqw]">
                     {[
                       { icon: Landmark, text: <>Sin crédito<br />bancario</> },
-                      { icon: CarFront, text: <>Tú eliges<br />la marca<br />y modelo</> },
-                      { icon: Award, text: <>Más de<br />57 años de<br />trayectoria</> },
+                      { icon: CarFront, text: <>Elige marca<br />y modelo</> },
+                      { icon: Award, text: <>+57 años de<br />trayectoria</> },
                     ].map(({ icon: BenefitIcon, text }, index) => (
-                      <div key={index} className={`flex items-center gap-[2cqw] px-[1.2cqw] ${index > 0 ? 'border-l border-sky-300' : ''}`}>
-                        <span className="flex size-[8.5cqw] shrink-0 items-center justify-center rounded-[3cqw] bg-sky-50 text-sky-600">
-                          <BenefitIcon className="size-[5.8cqw]" aria-hidden="true" />
-                        </span>
-                        <strong className="whitespace-nowrap text-[3.2cqw] font-semibold leading-[1.12] text-slate-950">{text}</strong>
+                      <div key={index} className="flex flex-col items-center gap-[1cqw] text-center">
+                        <BenefitIcon className="size-[4cqw] text-sky-600" aria-hidden="true" />
+                        <strong className="whitespace-nowrap text-[2.9cqw] font-medium leading-[1.2] text-slate-950">{text}</strong>
                       </div>
                     ))}
                   </div>
 
-                  <div className="mt-[3cqw] overflow-hidden rounded-[5.5cqw] bg-[linear-gradient(105deg,#09a9e9_0%,#0878e7_54%,#0750cd_100%)] px-[4.7cqw] py-[3.6cqw] text-white shadow-md">
+                  <div className="mt-[3cqw] overflow-hidden rounded-[5.5cqw] bg-[linear-gradient(105deg,#09a9e9_0%,#0878e7_54%,#0750cd_100%)] px-[4.7cqw] py-[3.2cqw] text-white shadow-md">
                     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-[3cqw]">
                       <dt className="min-w-0 pr-1">
-                        <span className="block text-[5.2cqw] font-extrabold leading-tight">
+                        <span className="block text-[4.8cqw] font-extrabold leading-tight">
                           Inicia tu plan con
                         </span>
                         <span className="mt-[1cqw] block whitespace-nowrap text-[3.3cqw] font-medium leading-tight text-white/95">
@@ -1724,7 +1765,7 @@ export default function Home() {
                         <span className="block whitespace-nowrap text-[6.4cqw] font-extrabold leading-none">
                           {formatUsd(totalEntry)}
                         </span>
-                        <span className="mt-[1.3cqw] block whitespace-nowrap text-[4.3cqw] font-medium leading-none text-white/90">
+                        <span className="mt-[1.3cqw] block whitespace-nowrap text-[3.5cqw] font-medium leading-none text-white/90">
                           {formatPen(toPen(totalEntry))}
                         </span>
                       </dd>
@@ -1789,6 +1830,7 @@ export default function Home() {
                 className={`${activePresentationSlide === 4 ? '' : 'hidden'} presentation-slide mx-auto w-full max-w-[46rem] min-w-0 touch-pan-y lg:col-span-2`}
               >
                   <AuctionSimulationSection
+                    format={auctionFormat}
                     advisorName={advisorName}
                     advisorPhone={advisorPhone}
                     proposalDate={proposalDate}
@@ -1800,6 +1842,7 @@ export default function Home() {
                     onPaymentsChange={updateAuctionPayments}
                     auctionAmountUsd={formatUsd(auctionAmount)}
                     auctionAmountPen={formatPen(toPen(auctionAmount))}
+                    certificateUsd={formatUsd(selectedCertificate.amountUsd)}
                     paidPayments={
                       selectedProgram === 'c4'
                         ? groupProgress + auctionMonth - 1
