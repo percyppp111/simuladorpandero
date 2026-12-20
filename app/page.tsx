@@ -97,8 +97,7 @@ const C4_REMAINING_PAYMENTS = TOTAL_TERM_MONTHS - C4_AUCTION_TOTAL;
 const ADVISORS = [
   { name: 'Percy Flores', phone: '963 845 676' },
   { name: 'Miriam Valer', phone: '907 715 021' },
-  { name: 'Hiromi Sato', phone: '972 211 532' },
-  { name: 'Wilmer Chapoñan', phone: '' },
+  { name: 'Silvia Santos', phone: '920 334 048' },
   { name: 'Jhosue Pajuelo', phone: '906 083 677' },
   { name: 'Fanny Bravo', phone: '994 295 923' },
   { name: 'Yasser Ortega', phone: '921 409 523' },
