@@ -439,8 +439,43 @@ export default function Home() {
     setDownloadError('');
     try {
       if (!source || !captureWidth) throw new Error('No se encontró el resumen');
+      if (summary === 'auction' && auctionFormat === 1 && selectedProgram !== 'c4') {
+        const paintedCanvas = source.querySelector<HTMLCanvasElement>('[data-remate-azul-key]');
+        if (!paintedCanvas) throw new Error('No se encontró la lámina de remate');
+        await new Promise<void>((resolve, reject) => {
+          const observer = new MutationObserver(() => check());
+          const finish = (error?: Error) => {
+            observer.disconnect();
+            window.clearTimeout(timeout);
+            if (error) reject(error);
+            else resolve();
+          };
+          const check = () => {
+            if (paintedCanvas.dataset.remateAzulError) {
+              finish(new Error(paintedCanvas.dataset.remateAzulError));
+            } else if (paintedCanvas.dataset.remateAzulRendered === paintedCanvas.dataset.remateAzulKey) {
+              finish();
+            }
+          };
+          const timeout = window.setTimeout(() => finish(new Error('La lámina de remate no terminó de cargar')), 10_000);
+          observer.observe(paintedCanvas, { attributes: true });
+          check();
+        });
+      }
       const node = source.cloneNode(true) as HTMLElement;
       if (summary === 'financing') node.classList.remove('hidden');
+      if (summary === 'auction' && auctionFormat === 1 && selectedProgram !== 'c4') {
+        const originalCanvas = source.querySelector<HTMLCanvasElement>('[data-remate-azul-key]');
+        const clonedCanvas = node.querySelector<HTMLCanvasElement>('[data-remate-azul-key]');
+        if (!originalCanvas || !clonedCanvas) throw new Error('No se encontró la lámina de remate');
+        const snapshot = document.createElement('img');
+        snapshot.src = originalCanvas.toDataURL('image/png');
+        snapshot.width = originalCanvas.width;
+        snapshot.height = originalCanvas.height;
+        snapshot.alt = originalCanvas.getAttribute('aria-label') || 'Proyección de remate';
+        snapshot.className = clonedCanvas.className;
+        clonedCanvas.replaceWith(snapshot);
+      }
       const originalSelects = source.querySelectorAll('select');
       const clonedSelects = node.querySelectorAll('select');
       originalSelects.forEach((select, index) => {
@@ -458,22 +493,6 @@ export default function Home() {
           value.parentElement?.querySelector('select')?.remove();
           value.parentElement?.querySelector('svg')?.remove();
         });
-        if (auctionFormat === 1 && selectedProgram !== 'c4') {
-          await Promise.all([...node.querySelectorAll<SVGImageElement>('svg image')].map(async (image) => {
-            const href = image.getAttribute('href');
-            if (!href?.startsWith('/assets/remate/')) return;
-            const response = await fetch(href);
-            if (!response.ok) throw new Error(`No se pudo cargar ${href}`);
-            const blob = await response.blob();
-            const dataUrl = await new Promise<string>((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () => typeof reader.result === 'string' ? resolve(reader.result) : reject(new Error('Imagen inválida'));
-              reader.onerror = () => reject(reader.error);
-              reader.readAsDataURL(blob);
-            });
-            image.setAttribute('href', dataUrl);
-          }));
-        }
       }
       node.removeAttribute('id');
       node.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
@@ -1610,7 +1629,7 @@ export default function Home() {
 
                   <div className="mt-[1.6cqw] flex w-full items-center rounded-full bg-[linear-gradient(100deg,#0aa5e9_0%,#0754d8_100%)] px-[2.7cqw] py-[1.1cqw] text-[2.8cqw] leading-none tracking-[-0.02em] text-white shadow-sm">
                     <span className="mr-[1cqw] whitespace-nowrap font-normal">Propuesta para:</span>
-                    <strong className="truncate text-[3cqw] font-semibold">{clientName || '—'}</strong>
+                    <strong className="min-w-0 flex-1 break-words text-[3cqw] font-semibold leading-[1.1]">{clientName || '—'}</strong>
                   </div>
 
                   <div className="mt-[2.6cqw] grid grid-cols-2 items-end">
@@ -1842,6 +1861,7 @@ export default function Home() {
                     auctionAmountUsd={formatUsd(auctionAmount)}
                     auctionAmountPen={formatPen(toPen(auctionAmount))}
                     certificateUsd={formatUsd(selectedCertificate.amountUsd)}
+                    certificatePen={formatPen(toPen(selectedCertificate.amountUsd))}
                     paidPayments={
                       selectedProgram === 'c4'
                         ? groupProgress + auctionMonth - 1

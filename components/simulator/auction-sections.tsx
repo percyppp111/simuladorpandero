@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 
 import { getRemateProbability, MIN_SIMULATOR_VALUE } from '@/lib/simulator';
-import ZonaRemate from '@/components/simulator/ZonaRemate';
+import RemateAzulFormato1 from '@/components/simulator/RemateAzulFormato1';
 
 const AUCTION_MONTH_OPTIONS = Array.from(
   { length: 23 },
@@ -40,6 +40,7 @@ type AuctionSimulationSectionProps = {
   auctionAmountUsd: string;
   auctionAmountPen: string;
   certificateUsd: string;
+  certificatePen: string;
   paidPayments: number;
   remainingPayments: number;
   optionARemainingPayments: number;
@@ -67,6 +68,7 @@ export function AuctionSimulationSection({
   auctionAmountUsd,
   auctionAmountPen,
   certificateUsd,
+  certificatePen,
   paidPayments,
   remainingPayments,
   optionARemainingPayments,
@@ -167,6 +169,92 @@ export function AuctionSimulationSection({
       </dd>
     </div>
   );
+
+  if (format === 1 && !isDirectPlan) {
+    const usdLabel = (value: string) => value.replace(/^\$/, 'USD ');
+    const quotaLabel = (count: number) => count + (count === 1 ? ' cuota' : ' cuotas');
+    const data = {
+      mes: String(auctionMonth).padStart(2, '0'),
+      adelanto: auctionPayments,
+      certS: certificatePen,
+      remS: auctionAmountPen,
+      certUSD: usdLabel(certificateUsd),
+      remUSD: usdLabel(auctionAmountUsd),
+      pagadas: paidPayments,
+      adelantadas: auctionPayments,
+      restantes: remainingPayments,
+      plazoN: quotaLabel(optionARemainingPayments),
+      cuotaN: quotaLabel(optionBRemainingPayments),
+      plazoS: optionAPaymentPen + ' al mes',
+      plazoUSD: usdLabel(optionAPaymentUsd),
+      cuotaS: optionBPaymentPen + ' al mes',
+      cuotaUSD: usdLabel(optionBPaymentUsd),
+    };
+
+    return (
+      <section
+        aria-label="Proyección de remate"
+        className="order-1 min-w-0 overflow-hidden bg-white"
+        style={{ containerType: 'inline-size', fontFamily: 'var(--font-geist-sans), Arial, Helvetica, sans-serif' }}
+      >
+        <header className="relative z-10 px-[4.5cqw] pb-[2cqw] pt-[3cqw]">
+          <div className="grid grid-cols-[0.9fr_1.2fr_0.9fr] items-center gap-[1.6cqw]">
+            <div className="relative min-w-0 pl-[3cqw]">
+              <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[0.75cqw] rounded-full bg-[#12b9e9]" />
+              <strong className="block whitespace-nowrap text-[2.7cqw] font-semibold leading-none tracking-[-0.025em] text-slate-950">{advisorName || '—'}</strong>
+              <span className="mt-[0.6cqw] flex items-center gap-[0.6cqw] whitespace-nowrap text-[2.7cqw] font-semibold leading-none text-slate-950">
+                <span className="relative inline-flex size-[2.3cqw] shrink-0 items-center justify-center text-[#16a34a]" aria-hidden="true">
+                  <MessageCircle className="size-full" strokeWidth={2.2} />
+                  <Phone className="absolute size-[1.05cqw]" strokeWidth={2.5} />
+                </span>
+                {advisorPhone || '—'}
+              </span>
+            </div>
+            <div className="flex min-h-[7.4cqw] items-center gap-[1.8cqw] pl-[1cqw]">
+              <CalendarDays className="size-[4.2cqw] shrink-0 text-[#0875e6]" aria-hidden="true" />
+              <span className="text-[2.5cqw] font-medium leading-[1.05] tracking-[-0.025em] text-slate-950">
+                Fecha:
+                <strong className="mt-[0.35cqw] block whitespace-nowrap text-[2.25cqw] font-medium leading-none">{proposalDate}</strong>
+              </span>
+            </div>
+            <div className="relative h-[9.4cqw] w-full">
+              <Image src="/assets/pandero-auto-logo.png" alt="Pandero AUTO" fill sizes="128px" className="origin-right scale-90 object-contain object-right" />
+            </div>
+          </div>
+        </header>
+        <div className="relative -mt-[11cqw] w-full">
+          <RemateAzulFormato1 data={data} />
+          {controls.map(({ id, label, value, options: values, onChange, optionLabel }, index) => (
+            <label
+              key={id}
+              className="absolute top-[18.1%] h-[12.2%] w-[45.6%] cursor-pointer rounded-[3cqw] focus-within:outline-2 focus-within:outline-blue-600"
+              style={index === 0 ? { left: '3.2%' } : { right: '3.2%' }}
+            >
+              <span className="sr-only">{label}</span>
+              <select
+                id={id}
+                name={id}
+                aria-label={label}
+                value={value}
+                onChange={(event) => onChange(Number(event.target.value))}
+                className="h-full w-full cursor-pointer appearance-none opacity-0"
+              >
+                {values.map((option) => <option key={option} value={option}>{id === 'auctionPayments' && option === 1 ? '1 cuota' : optionLabel(option)}</option>)}
+              </select>
+            </label>
+          ))}
+          {showProbability && (
+            <span
+              className="absolute left-[52%] top-[44%] rounded-full bg-white/95 px-[1.5cqw] py-[0.5cqw] text-[2cqw] font-semibold text-[#052566] shadow-sm"
+              aria-label={'Probabilidad referencial: ' + remateProbability.level + ', ' + remateProbability.range + '. No garantiza la adjudicación'}
+            >
+              {remateProbability.level} · {remateProbability.range}
+            </span>
+          )}
+        </div>
+      </section>
+    );
+  }
 
   if (format === 2 && !isDirectPlan) {
     const renderClassicOption = ({ name, label, badge, remaining, usd, pen, green }: (typeof options)[number]) => {
@@ -331,19 +419,7 @@ export function AuctionSimulationSection({
       </header>
 
       <div className="px-[3.2cqw] pb-[4.2cqw]">
-        {format === 1 && !isDirectPlan ? (
-          <div className="relative w-full">
-            <ZonaRemate mes={auctionMonth} cuotas={auctionPayments} certificadoUSD={certificateUsd} remateUSD={auctionAmountUsd} rematePEN={auctionAmountPen} />
-            {controls.map(({ id, label, value, options, onChange, optionLabel }, index) => (
-              <label key={id} className={`absolute top-[12%] h-[51%] w-[22%] cursor-pointer focus-within:outline-2 focus-within:outline-blue-600 ${index === 0 ? 'left-[7%]' : 'right-[7%]'}`}>
-                <span className="sr-only">{label}</span>
-                <select id={id} name={id} aria-label={label} value={value} onChange={(event) => onChange(Number(event.target.value))} className="h-full w-full cursor-pointer appearance-none opacity-0">
-                  {options.map((option) => <option key={option} value={option}>{optionLabel(option)}</option>)}
-                </select>
-              </label>
-            ))}
-          </div>
-        ) : <div className={isDirectPlan ? 'grid grid-cols-2 gap-[1.2cqw]' : 'grid h-[22.6cqw] grid-cols-2 gap-[1.6cqw]'}>
+        <div className={isDirectPlan ? 'grid grid-cols-2 gap-[1.2cqw]' : 'grid h-[22.6cqw] grid-cols-2 gap-[1.6cqw]'}>
           <div className={isDirectPlan ? 'grid gap-[1.2cqw]' : 'grid grid-rows-2 gap-[1.1cqw]'}>
             {controls.map(
               ({ id, label, value, options, onChange, Icon, optionLabel }) => (
@@ -443,7 +519,7 @@ export function AuctionSimulationSection({
               </span>
             )}
           </section>
-        </div>}
+        </div>
 
         <div className="mx-[1cqw] mt-[3cqw]" aria-labelledby="auctionOptionsTitle">
           <div className="flex items-center gap-[1.7cqw] text-[#0c51b6]">
