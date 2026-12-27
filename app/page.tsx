@@ -316,7 +316,7 @@ function TimelineSegmentLabel({
 
 export default function Home() {
   const [selectedProgram, setSelectedProgram] = useState<ProgramId>('c9');
-  const [auctionFormat, setAuctionFormat] = useState<1 | 2>(1);
+  const [auctionFormat, setAuctionFormat] = useState<1 | 2 | 3>(1);
   const [certificateId, setCertificateId] = useState(CERTIFICATES[0].id);
   const [administrationRate, setAdministrationRate] = useState(0.18);
   const [registrationOption, setRegistrationOption] =
@@ -512,7 +512,9 @@ export default function Home() {
       const fontEmbedCSS = await getFontEmbedCSS(node, options);
       const { width, height } = node.getBoundingClientRect();
       const outputWidth = 1200;
-      const outputHeight = Math.ceil(height * outputWidth / width);
+      const outputHeight = summary === 'auction' && auctionFormat === 3 && selectedProgram === 'c9'
+        ? 1658
+        : Math.ceil(height * outputWidth / width);
       const images = [...node.querySelectorAll('img')];
       await Promise.all(
         images.map((image) => {
@@ -591,7 +593,9 @@ export default function Home() {
       link.href = url;
       link.download = summary === 'financing'
         ? 'plan-de-financiamiento.png'
-        : 'remate-y-ultimas-cuotas.png';
+        : auctionFormat === 3 && selectedProgram === 'c9'
+          ? 'pandero-formato-3.png'
+          : 'remate-y-ultimas-cuotas.png';
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -1432,8 +1436,8 @@ export default function Home() {
               {selectedProgram === 'c9' && (
                 <fieldset className="rounded-2xl border border-sky-200/90 bg-white p-3 shadow-[0_8px_22px_rgb(15_73_122/10%)]">
                   <legend className="px-1 text-sm font-semibold text-slate-900">Formato de proyección de remate</legend>
-                  <div className="grid grid-cols-2 gap-2">
-                    {([1, 2] as const).map((format) => (
+                  <div className="grid grid-cols-3 gap-2">
+                    {([1, 2, 3] as const).map((format) => (
                       <button
                         key={format}
                         type="button"
@@ -1849,6 +1853,10 @@ export default function Home() {
               >
                   <AuctionSimulationSection
                     format={auctionFormat}
+                    entryUsdValue={totalEntry}
+                    auctionAmountUsdValue={auctionAmount}
+                    certificateUsdValue={selectedCertificate.amountUsd}
+                    exchangeRate={exchangeRate}
                     advisorName={advisorName}
                     advisorPhone={advisorPhone}
                     proposalDate={proposalDate}

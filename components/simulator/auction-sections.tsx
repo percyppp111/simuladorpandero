@@ -16,6 +16,7 @@ import {
 
 import { getRemateProbability, MIN_SIMULATOR_VALUE } from '@/lib/simulator';
 import RemateAzulFormato1 from '@/components/simulator/RemateAzulFormato1';
+import RemateFormato3 from '@/components/simulator/RemateFormato3';
 
 const AUCTION_MONTH_OPTIONS = Array.from(
   { length: 23 },
@@ -27,7 +28,11 @@ const AUCTION_PAYMENT_OPTIONS = Array.from(
 );
 
 type AuctionSimulationSectionProps = {
-  format?: 1 | 2;
+  format?: 1 | 2 | 3;
+  entryUsdValue: number;
+  auctionAmountUsdValue: number;
+  certificateUsdValue: number;
+  exchangeRate: number;
   advisorName: string;
   advisorPhone: string;
   proposalDate: string;
@@ -56,6 +61,10 @@ type AuctionSimulationSectionProps = {
 
 export function AuctionSimulationSection({
   format = 1,
+  entryUsdValue,
+  auctionAmountUsdValue,
+  certificateUsdValue,
+  exchangeRate,
   advisorName,
   advisorPhone,
   proposalDate,
@@ -169,6 +178,23 @@ export function AuctionSimulationSection({
       </dd>
     </div>
   );
+
+  if (format === 3 && !isDirectPlan) {
+    return (
+      <RemateFormato3
+        entryUsd={entryUsdValue}
+        auctionAmountUsd={auctionAmountUsdValue}
+        certificateUsd={certificateUsdValue}
+        exchangeRate={exchangeRate}
+        auctionMonth={auctionMonth}
+        monthOptions={monthOptions}
+        onMonthChange={onMonthChange}
+        auctionPayments={auctionPayments}
+        paymentOptions={paymentOptions}
+        onPaymentsChange={onPaymentsChange}
+      />
+    );
+  }
 
   if (format === 1 && !isDirectPlan) {
     const usdLabel = (value: string) => value.replace(/^\$/, 'USD ');
