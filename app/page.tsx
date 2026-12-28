@@ -1834,6 +1834,9 @@ export default function Home() {
               >
                   <AuctionSimulationSection
                     format={auctionFormat}
+                    certificateId={certificateId}
+                    certificateOptions={PROGRAM_CERTIFICATES[selectedProgram]}
+                    onCertificateChange={setCertificateId}
                     entryUsdValue={totalEntry}
                     auctionAmountUsdValue={auctionAmount}
                     certificateUsdValue={selectedCertificate.amountUsd}

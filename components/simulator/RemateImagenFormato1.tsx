@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { convertUsdToPen } from '@/lib/simulator';
+import { convertUsdToPen, formatUsd } from '@/lib/simulator';
 import {
   FORMATO1,
   cargarFormato1,
@@ -10,6 +10,9 @@ import {
 } from '@/components/simulator/formato1-render';
 
 type Props = {
+  certificateId: string;
+  certificateOptions: readonly { id: string; amountUsd: number }[];
+  onCertificateChange: (id: string) => void;
   entryUsd: number;
   auctionMonth: number;
   auctionPayments: number;
@@ -30,6 +33,9 @@ type Props = {
 };
 
 export default function RemateImagenFormato1({
+  certificateId,
+  certificateOptions,
+  onCertificateChange,
   entryUsd,
   auctionMonth,
   auctionPayments,
@@ -113,6 +119,24 @@ export default function RemateImagenFormato1({
         restantes {remainingPayments}; menor plazo {optionARemainingPayments} cuotas;
         menor cuota {optionBRemainingPayments} cuotas.
       </span>
+      <label
+        className="absolute z-10 cursor-pointer focus-within:outline-2 focus-within:outline-blue-700"
+        style={{ left: '53.6%', top: '35.6%', width: '42.3%', height: '4.1%' }}
+      >
+        <span className="sr-only">Certificado adjudicado en dólares</span>
+        <select
+          aria-label="Certificado adjudicado en Formato 1"
+          value={certificateId}
+          onChange={(event) => onCertificateChange(event.target.value)}
+          className="absolute inset-0 h-full w-full cursor-pointer appearance-none opacity-0"
+        >
+          {certificateOptions.map((certificate) => (
+            <option key={certificate.id} value={certificate.id}>
+              {formatUsd(certificate.amountUsd)}
+            </option>
+          ))}
+        </select>
+      </label>
       {([
         { field: 'mesRemate', value: auctionMonth, options: monthOptions, onChange: onMonthChange },
         { field: 'cuotasAdelantar', value: auctionPayments, options: paymentOptions, onChange: onPaymentsChange },

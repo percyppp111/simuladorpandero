@@ -29,6 +29,9 @@ const AUCTION_PAYMENT_OPTIONS = Array.from(
 
 type AuctionSimulationSectionProps = {
   format?: 1 | 2 | 3;
+  certificateId: string;
+  certificateOptions: readonly { id: string; amountUsd: number }[];
+  onCertificateChange: (id: string) => void;
   entryUsdValue: number;
   auctionAmountUsdValue: number;
   certificateUsdValue: number;
@@ -62,6 +65,9 @@ type AuctionSimulationSectionProps = {
 
 export function AuctionSimulationSection({
   format = 1,
+  certificateId,
+  certificateOptions,
+  onCertificateChange,
   entryUsdValue,
   auctionAmountUsdValue,
   certificateUsdValue,
@@ -201,6 +207,9 @@ export function AuctionSimulationSection({
   if (format === 1 && !isDirectPlan) {
     return (
       <RemateImagenFormato1
+        certificateId={certificateId}
+        certificateOptions={certificateOptions}
+        onCertificateChange={onCertificateChange}
         entryUsd={entryUsdValue}
         auctionAmountUsd={auctionAmountUsdValue}
         certificateUsd={certificateUsdValue}
