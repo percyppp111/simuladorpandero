@@ -216,7 +216,7 @@ export function AuctionSimulationSection({
         remainingPayments={remainingPayments}
         optionARemainingPayments={optionARemainingPayments}
         optionBRemainingPayments={optionBRemainingPayments}
-        paymentOptions={paymentOptions}
+        paymentOptions={paymentOptions.filter((payments) => payments <= remainingPayments + advancedPayments)}
         onPaymentsChange={onPaymentsChange}
       />
     );
