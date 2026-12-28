@@ -116,7 +116,6 @@ export default function RemateFormato3({
             }}
           >
             <span className="sr-only">{label}</span>
-            <span aria-hidden="true" className="pointer-events-none absolute right-0 top-0 rounded-full bg-white/90 px-0.5 text-[clamp(10px,1.7cqw,18px)] leading-none text-blue-700">⌄</span>
             <select
               aria-label={`${label} en Formato 3`}
               value={value}

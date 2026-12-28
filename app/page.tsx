@@ -13,7 +13,6 @@ import {
   useState,
 } from 'react';
 import {
-  ArrowRight,
   Award,
   CalendarDays,
   CarFront,
@@ -439,9 +438,9 @@ export default function Home() {
     setDownloadError('');
     try {
       if (!source || !captureWidth) throw new Error('No se encontró el resumen');
-      if (summary === 'auction' && auctionFormat === 1 && selectedProgram !== 'c4') {
-        const paintedCanvas = source.querySelector<HTMLCanvasElement>('[data-remate-azul-key]');
-        if (!paintedCanvas) throw new Error('No se encontró la lámina de remate');
+      if (summary === 'auction' && auctionFormat === 1 && selectedProgram === 'c9') {
+        const paintedCanvas = source.querySelector<HTMLCanvasElement>('[data-formato1-key]');
+        if (!paintedCanvas) throw new Error('No se encontró la lámina de Formato 1');
         await new Promise<void>((resolve, reject) => {
           const observer = new MutationObserver(() => check());
           const finish = (error?: Error) => {
@@ -451,31 +450,30 @@ export default function Home() {
             else resolve();
           };
           const check = () => {
-            if (paintedCanvas.dataset.remateAzulError) {
-              finish(new Error(paintedCanvas.dataset.remateAzulError));
-            } else if (paintedCanvas.dataset.remateAzulRendered === paintedCanvas.dataset.remateAzulKey) {
+            if (paintedCanvas.dataset.formato1Error) {
+              finish(new Error(paintedCanvas.dataset.formato1Error));
+            } else if (paintedCanvas.dataset.formato1Rendered === paintedCanvas.dataset.formato1Key) {
               finish();
             }
           };
-          const timeout = window.setTimeout(() => finish(new Error('La lámina de remate no terminó de cargar')), 10_000);
+          const timeout = window.setTimeout(() => finish(new Error('La lámina de Formato 1 no terminó de cargar')), 10_000);
           observer.observe(paintedCanvas, { attributes: true });
           check();
         });
+        const blob = await new Promise<Blob | null>((resolve) => paintedCanvas.toBlob(resolve, 'image/png'));
+        if (!blob) throw new Error('No se generó la imagen de Formato 1');
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'pandero-formato-1.png';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+        return;
       }
       const node = source.cloneNode(true) as HTMLElement;
       if (summary === 'financing') node.classList.remove('hidden');
-      if (summary === 'auction' && auctionFormat === 1 && selectedProgram !== 'c4') {
-        const originalCanvas = source.querySelector<HTMLCanvasElement>('[data-remate-azul-key]');
-        const clonedCanvas = node.querySelector<HTMLCanvasElement>('[data-remate-azul-key]');
-        if (!originalCanvas || !clonedCanvas) throw new Error('No se encontró la lámina de remate');
-        const snapshot = document.createElement('img');
-        snapshot.src = originalCanvas.toDataURL('image/png');
-        snapshot.width = originalCanvas.width;
-        snapshot.height = originalCanvas.height;
-        snapshot.alt = originalCanvas.getAttribute('aria-label') || 'Proyección de remate';
-        snapshot.className = clonedCanvas.className;
-        clonedCanvas.replaceWith(snapshot);
-      }
       const originalSelects = source.querySelectorAll('select');
       const clonedSelects = node.querySelectorAll('select');
       originalSelects.forEach((select, index) => {
@@ -656,7 +654,9 @@ export default function Home() {
     selectedRegistrationOption.rate,
     selectedRegistrationOption.discount,
   );
-  const compactRegistrationComparison = formatUsd(registrationFee).length >= 9;
+  const hasRegistrationDiscountVisual =
+    (showRegistrationDiscount && selectedProgram === 'c9') ||
+    selectedRegistrationOption.discount > 0;
   const registrationFeeBeforeDiscount = calculateRegistrationUsd(
     selectedCertificate.amountUsd,
     selectedRegistrationOption.rate,
@@ -1679,49 +1679,30 @@ export default function Home() {
                       </span>
                     </dd>
                   </div>
-                  <div className="mt-[2.2cqw] grid grid-cols-[12%_44%_44%] items-center border-x-2 border-b border-x-transparent border-b-sky-100 px-[3.8cqw] py-[1.4cqw]">
+                  <div className={`mt-[2.2cqw] grid items-center border-x-2 border-b border-x-transparent border-b-sky-100 px-[3.8cqw] py-[1.4cqw] ${hasRegistrationDiscountVisual ? 'grid-cols-[12%_52%_36%]' : 'grid-cols-[12%_44%_44%]'}`}>
                     <span className="flex size-[8cqw] items-center justify-center rounded-[3.2cqw] bg-sky-50 text-primary">
                       <ReceiptText className="size-[5cqw]" aria-hidden="true" />
                     </span>
-                    <dt className="min-w-0 pl-[1cqw] text-[4cqw] font-semibold leading-tight text-slate-950">
-                      <span className="block">Cuota de inscripción</span>
+                    <dt className="min-w-0 pl-[1cqw] font-semibold leading-tight text-slate-950">
+                      <span className="flex items-center gap-[0.7cqw] whitespace-nowrap">
+                        <span className="text-[4cqw]">Cuota de inscripción</span>
+                        {hasRegistrationDiscountVisual && (
+                          <span className="rounded-full bg-rose-600 px-[1cqw] py-[0.25cqw] text-[2.7cqw] font-extrabold leading-none text-white">−20%</span>
+                        )}
+                      </span>
                       <span className="block whitespace-nowrap text-[2.8cqw] font-medium text-slate-500">
                         {`${selectedRegistrationOption.discount > 0 ? '4%' : selectedRegistrationOption.label} + IGV · Pago único`}
                       </span>
                     </dt>
                     <dd className="flex min-w-0 flex-col items-end pl-[1cqw] text-right text-[5.9cqw] font-bold leading-none tracking-tight text-slate-950 tabular-nums">
-                      {showRegistrationDiscount && selectedProgram === 'c9' ? (
-                        <span className={`flex items-center justify-end whitespace-nowrap ${compactRegistrationComparison ? 'gap-[0.5cqw]' : 'gap-[1cqw]'}`}>
-                          <span className="flex flex-col items-end">
-                            <span className={`${compactRegistrationComparison ? 'text-[3.1cqw]' : 'text-[3.8cqw]'} font-semibold text-slate-500 line-through decoration-red-500 decoration-[0.12em]`}>
-                              {formatUsd(registrationFeeAtFivePercent)}
-                            </span>
-                            <span className="mt-[0.7cqw] text-[2.8cqw] font-medium text-slate-500">(5% + IGV)</span>
-                          </span>
-                          <ArrowRight className={`${compactRegistrationComparison ? 'size-[2.8cqw]' : 'size-[3.5cqw]'} shrink-0 text-sky-500`} aria-hidden="true" />
-                          <span className="flex flex-col items-end">
-                            <span className={compactRegistrationComparison ? 'text-[4.6cqw]' : undefined}>{formatUsd(registrationFee)}</span>
-                          </span>
+                      {hasRegistrationDiscountVisual && (
+                        <span className="mb-[0.6cqw] whitespace-nowrap text-[3.5cqw] font-semibold text-slate-500 line-through decoration-[0.12em]">
+                          {formatUsd(showRegistrationDiscount && selectedProgram === 'c9'
+                            ? registrationFeeAtFivePercent
+                            : registrationFeeBeforeDiscount)}
                         </span>
-                      ) : (
-                        <>
-                          {selectedRegistrationOption.discount > 0 ? (
-                            <span className="flex items-baseline justify-end gap-[1.2cqw] whitespace-nowrap">
-                              <span className="text-[3.5cqw] font-semibold text-slate-500 line-through decoration-[0.12em]">
-                                {formatUsd(registrationFeeBeforeDiscount)}
-                              </span>
-                              <span>{formatUsd(registrationFee)}</span>
-                            </span>
-                          ) : (
-                            <span className="whitespace-nowrap">{formatUsd(registrationFee)}</span>
-                          )}
-                          {selectedRegistrationOption.discount > 0 && (
-                            <span className="mt-[1cqw] inline-flex items-center gap-[1.2cqw] whitespace-nowrap text-[3.5cqw] font-medium leading-none text-slate-500">
-                              <strong className="font-extrabold text-rose-600">−20%</strong>
-                            </span>
-                          )}
-                        </>
                       )}
+                      <span className="whitespace-nowrap">{formatUsd(registrationFee)}</span>
                       <span className="mt-[1cqw] whitespace-nowrap text-[3.5cqw] font-medium leading-none text-slate-500">
                         {formatPen(toPen(registrationFee))}
                       </span>
@@ -1856,6 +1837,8 @@ export default function Home() {
                     entryUsdValue={totalEntry}
                     auctionAmountUsdValue={auctionAmount}
                     certificateUsdValue={selectedCertificate.amountUsd}
+                    monthlyPaymentUsdValue={monthlyPayment}
+                    proratedPaymentUsdValue={proratedPayment}
                     exchangeRate={exchangeRate}
                     advisorName={advisorName}
                     advisorPhone={advisorPhone}
@@ -1868,13 +1851,12 @@ export default function Home() {
                     onPaymentsChange={updateAuctionPayments}
                     auctionAmountUsd={formatUsd(auctionAmount)}
                     auctionAmountPen={formatPen(toPen(auctionAmount))}
-                    certificateUsd={formatUsd(selectedCertificate.amountUsd)}
-                    certificatePen={formatPen(toPen(selectedCertificate.amountUsd))}
                     paidPayments={
                       selectedProgram === 'c4'
                         ? groupProgress + auctionMonth - 1
                         : paidPayments
                     }
+                    advancedPayments={advancedPayments}
                     remainingPayments={
                       selectedProgram === 'c4'
                         ? C4_REMAINING_PAYMENTS
