@@ -315,7 +315,7 @@ function TimelineSegmentLabel({
 
 export default function Home() {
   const [selectedProgram, setSelectedProgram] = useState<ProgramId>('c9');
-  const [auctionFormat, setAuctionFormat] = useState<1 | 2 | 3>(1);
+  const [auctionFormat, setAuctionFormat] = useState<1 | 2 | 3 | 4>(1);
   const [certificateId, setCertificateId] = useState(CERTIFICATES[0].id);
   const [administrationRate, setAdministrationRate] = useState(0.18);
   const [registrationOption, setRegistrationOption] =
@@ -340,6 +340,7 @@ export default function Home() {
   const [groupProgress, setGroupProgress] = useState(MIN_SIMULATOR_VALUE);
   const [auctionMonth, setAuctionMonth] = useState(MIN_SIMULATOR_VALUE);
   const [auctionPayments, setAuctionPayments] = useState(12);
+  const [format4Counts, setFormat4Counts] = useState({ paid: 1, advance: 12 });
   const [activePresentationSlide, setActivePresentationSlide] = useState(0);
   const presentationTabsRef = useRef<HTMLDivElement>(null);
   const presentationSwipeStartRef = useRef<{ x: number; y: number } | null>(
@@ -438,9 +439,10 @@ export default function Home() {
     setDownloadError('');
     try {
       if (!source || !captureWidth) throw new Error('No se encontró el resumen');
-      if (summary === 'auction' && auctionFormat === 1 && selectedProgram === 'c9') {
-        const paintedCanvas = source.querySelector<HTMLCanvasElement>('[data-formato1-key]');
-        if (!paintedCanvas) throw new Error('No se encontró la lámina de Formato 1');
+      if (summary === 'auction' && (auctionFormat === 1 || auctionFormat === 4) && selectedProgram === 'c9') {
+        const formato = auctionFormat;
+        const paintedCanvas = source.querySelector<HTMLCanvasElement>(`[data-formato${formato}-key]`);
+        if (!paintedCanvas) throw new Error(`No se encontró la lámina de Formato ${formato}`);
         await new Promise<void>((resolve, reject) => {
           const observer = new MutationObserver(() => check());
           const finish = (error?: Error) => {
@@ -450,22 +452,22 @@ export default function Home() {
             else resolve();
           };
           const check = () => {
-            if (paintedCanvas.dataset.formato1Error) {
-              finish(new Error(paintedCanvas.dataset.formato1Error));
-            } else if (paintedCanvas.dataset.formato1Rendered === paintedCanvas.dataset.formato1Key) {
+            if (paintedCanvas.dataset[`formato${formato}Error`]) {
+              finish(new Error(paintedCanvas.dataset[`formato${formato}Error`]));
+            } else if (paintedCanvas.dataset[`formato${formato}Rendered`] === paintedCanvas.dataset[`formato${formato}Key`]) {
               finish();
             }
           };
-          const timeout = window.setTimeout(() => finish(new Error('La lámina de Formato 1 no terminó de cargar')), 10_000);
+          const timeout = window.setTimeout(() => finish(new Error(`La lámina de Formato ${formato} no terminó de cargar`)), 10_000);
           observer.observe(paintedCanvas, { attributes: true });
           check();
         });
         const blob = await new Promise<Blob | null>((resolve) => paintedCanvas.toBlob(resolve, 'image/png'));
-        if (!blob) throw new Error('No se generó la imagen de Formato 1');
+        if (!blob) throw new Error(`No se generó la imagen de Formato ${formato}`);
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = 'pandero-formato-1.png';
+        link.download = `pandero-formato-${formato}.png`;
         document.body.appendChild(link);
         link.click();
         link.remove();
@@ -1436,8 +1438,8 @@ export default function Home() {
               {selectedProgram === 'c9' && (
                 <fieldset className="rounded-2xl border border-sky-200/90 bg-white p-3 shadow-[0_8px_22px_rgb(15_73_122/10%)]">
                   <legend className="px-1 text-sm font-semibold text-slate-900">Formato de proyección de remate</legend>
-                  <div className="grid grid-cols-3 gap-2">
-                    {([1, 2, 3] as const).map((format) => (
+                  <div className="grid grid-cols-4 gap-2">
+                    {([1, 2, 3, 4] as const).map((format) => (
                       <button
                         key={format}
                         type="button"
@@ -1837,6 +1839,8 @@ export default function Home() {
                     certificateId={certificateId}
                     certificateOptions={PROGRAM_CERTIFICATES[selectedProgram]}
                     onCertificateChange={setCertificateId}
+                    format4Counts={format4Counts}
+                    onFormat4CountsChange={setFormat4Counts}
                     entryUsdValue={totalEntry}
                     auctionAmountUsdValue={auctionAmount}
                     certificateUsdValue={selectedCertificate.amountUsd}

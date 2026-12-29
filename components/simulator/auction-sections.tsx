@@ -17,6 +17,7 @@ import {
 import { getRemateProbability, MIN_SIMULATOR_VALUE } from '@/lib/simulator';
 import RemateImagenFormato1 from '@/components/simulator/RemateImagenFormato1';
 import RemateFormato3 from '@/components/simulator/RemateFormato3';
+import RemateFormato4 from '@/components/simulator/RemateFormato4';
 
 const AUCTION_MONTH_OPTIONS = Array.from(
   { length: 23 },
@@ -28,10 +29,12 @@ const AUCTION_PAYMENT_OPTIONS = Array.from(
 );
 
 type AuctionSimulationSectionProps = {
-  format?: 1 | 2 | 3;
+  format?: 1 | 2 | 3 | 4;
   certificateId: string;
   certificateOptions: readonly { id: string; amountUsd: number }[];
   onCertificateChange: (id: string) => void;
+  format4Counts: { paid: number; advance: number };
+  onFormat4CountsChange: (counts: { paid: number; advance: number }) => void;
   entryUsdValue: number;
   auctionAmountUsdValue: number;
   certificateUsdValue: number;
@@ -68,6 +71,8 @@ export function AuctionSimulationSection({
   certificateId,
   certificateOptions,
   onCertificateChange,
+  format4Counts,
+  onFormat4CountsChange,
   entryUsdValue,
   auctionAmountUsdValue,
   certificateUsdValue,
@@ -186,6 +191,13 @@ export function AuctionSimulationSection({
       </dd>
     </div>
   );
+
+  if (format === 4 && !isDirectPlan) {
+    return <RemateFormato4 certificateId={certificateId} certificateOptions={certificateOptions}
+      onCertificateChange={onCertificateChange} certificateUsd={certificateUsdValue}
+      monthlyPaymentUsd={monthlyPaymentUsdValue} entryUsd={entryUsdValue} exchangeRate={exchangeRate}
+      counts={format4Counts} onCountsChange={onFormat4CountsChange} />;
+  }
 
   if (format === 3 && !isDirectPlan) {
     return (

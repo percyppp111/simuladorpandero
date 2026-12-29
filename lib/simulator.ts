@@ -185,3 +185,22 @@ export function calculateProratedPayment(
     cuotaProrrateadaUsd,
   };
 }
+
+export function calculateFormat4Plan(paidInput: number, advanceInput: number, monthlyFeeUsd: number) {
+  const paid = Math.min(TOTAL_TERM_MONTHS, Math.max(0, Math.trunc(paidInput) || 0));
+  const advance = Math.min(TOTAL_TERM_MONTHS - paid, Math.max(0, Math.trunc(advanceInput) || 0));
+  const { cuotasRestantes, cuotaProrrateadaUsd } = calculateProratedPayment(
+    paid, advance, monthlyFeeUsd, TOTAL_TERM_MONTHS,
+  );
+  return {
+    paid,
+    advance,
+    remaining: cuotasRestantes,
+    total: TOTAL_TERM_MONTHS,
+    remateUsd: advance * monthlyFeeUsd,
+    shortCount: cuotasRestantes,
+    shortUsd: cuotasRestantes > 0 ? monthlyFeeUsd : 0,
+    lowCount: TOTAL_TERM_MONTHS - paid,
+    lowUsd: paid < TOTAL_TERM_MONTHS ? cuotaProrrateadaUsd : 0,
+  };
+}
